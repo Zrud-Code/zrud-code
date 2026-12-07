@@ -1,52 +1,49 @@
-# Kontribusi untuk Zrud Code
+# Contributing to Zrud Code
 
-Terima kasih atas minat Anda berkontribusi pada Zrud Code! Kami menyambut kontribusi dari komunitas global, baik dari pemula maupun senior engineer.
+Thank you for your interest in contributing to Zrud Code! We welcome contributions from the global community, from beginners to senior engineers.
 
-## 📋 Cara Berkontribusi
+## 📋 How to Contribute
 
-### 1. Fork dan Clone
+### 1. Fork and Clone
+
 ```bash
 git clone https://github.com/Zrud-Code/zrud-code.git
 cd zrud-code
-git checkout -b fitur/nama-fitur-anda
+git checkout -b feature/your-feature-name
 ```
 
-### 2. Buat Issue Terlebih Dahulu
-Sebelum menulis kode, buat issue untuk mendiskusikan fitur atau bug yang ingin Anda perbaiki. Ini membantu menghindari duplikasi pekerjaan.
+### 2. Create an Issue First
 
-### 3. Standar Penulisan Kode
-- C++: Ikuti Google C++ Style Guide, gunakan `clang-format`
-- Zrud Code: Gunakan `zrud fmt` (akan tersedia di Fase 3)
-- Semua file harus memiliki komentar yang jelas dan dokumentasi
+Before writing code, create an issue to discuss the feature or bug you want to fix. This helps avoid duplicate work.
 
-### 4. Test
-Sebelum pull request, pastikan:
-```bash
-cmake --build build --config Release --parallel
-./build/zrudc examples/hello.zrud /tmp/hello
-/tmp/hello
-```
+### 3. Code Style Standards
 
-### 5. Pull Request
-- Buat PR ke branch `main`
-- Isi template PR yang tersedia di `.github/PULL_REQUEST_TEMPLATE.md`
-- Pastikan semua CI check lulus (GitHub Actions akan otomatis menjalankan test di 3 OS)
+- C++: Follow Google C++ Style Guide, use `clang-format`
+- Zrud Code: Use `zrud fmt` (available in Phase 3)
+- All files must have clear comments and documentation
 
-## 🏷️ Label Issue
+### 4. Commit Guidelines
 
-| Label | Keterangan |
-|-------|------------|
-| `good first issue` | Cocok untuk kontributor baru |
-| `bug` | Laporan bug |
-| `enhancement` | Fitur baru atau perbaikan |
-| `documentation` | Perbaikan dokumentasi |
-| `compiler` | Perubahan pada compiler |
-| `stdlib` | Perubahan pada standard library |
+- Write commit messages in English
+- Use conventional commits: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`
+- One file per commit (preferred for reviewability)
 
-## 👥 Tim Inti
+### 5. Pull Request Process
 
-Tim inti Zrud Code mengambil keputusan teknis melalui proses RFC (lihat `rfcs/`).
+1. Push your branch to your fork
+2. Open a Pull Request against `main`
+3. Describe your changes clearly
+4. Wait for review from core team members
+5. Address review comments and update your PR
 
----
+### 6. Reporting Bugs
 
-Baca juga: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [GOVERNANCE.md](GOVERNANCE.md), [SECURITY.md](SECURITY.md)
+Use the [Bug Report Template](.github/ISSUE_TEMPLATE/bug_report.md) to file bugs.
+
+### 7. Requesting Features
+
+Use the [Feature Request Template](.github/ISSUE_TEMPLATE/feature_request.md) to propose new features.
+
+## License
+
+By contributing, you agree that your contributions will be licensed under the MIT License.
