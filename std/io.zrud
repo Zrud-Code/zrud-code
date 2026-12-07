@@ -1,6 +1,6 @@
 // std/io.zrud
-// Modul Input/Output untuk Zrud Code
-// Tanpa ketergantungan libc - langsung syscall ke file descriptor OS
+// Input/Output module for Zrud Code
+// No libc dependency - direct syscall to OS file descriptor
 
 interface Writer {
     fn write(data: *u8, len: u64) -> i32;
@@ -19,7 +19,7 @@ impl Writer for Stdout {
     }
 
     fn flush() -> void {
-        // stdout tidak perlu flush (unbuffered)
+        // stdout does not need flush (unbuffered)
     }
 }
 
@@ -31,7 +31,7 @@ impl Writer for Stderr {
     }
 
     fn flush() -> void {
-        // stderr tidak perlu flush (unbuffered)
+        // stderr does not need flush (unbuffered)
     }
 }
 
@@ -106,11 +106,11 @@ fn read_line() -> string {
     if (n <= 0) {
         return "";
     }
-    // Konversi buffer ke string (simplified)
+    // Convert buffer to string (simplified)
     return "";
 }
 
 fn format(args: ...) -> string {
-    // Implementasi formatting string (seperti printf)
+    // String formatting implementation (like printf)
     return "";
 }
