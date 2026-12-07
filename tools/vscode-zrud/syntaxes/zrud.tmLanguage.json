@@ -1,0 +1,82 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Zrud Code",
+  "scopeName": "source.zrud",
+  "fileTypes": ["zrud", "zd"],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#attributes"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.zrud",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.zrud",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "keywords": {
+      "name": "keyword.control.zrud",
+      "match": "\\b(let|const|fn|return|if|else|while|for|match|impl|interface|async|await|true|false|void|mut|pub|priv|use|mod|struct|enum|trait|where|move|unsafe|static|sizeof|typeof|syscall|emit_bytes|break|continue|in|as)\\b"
+    },
+    "types": {
+      "name": "storage.type.zrud",
+      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|bool|char|str|string|Array|Tuple|Optional|Result|void|*u8|*void)\\b"
+    },
+    "strings": {
+      "name": "string.quoted.double.zrud",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.zrud",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.zrud",
+      "match": "\\b\\d+(\\.\\d+)?\\b"
+    },
+    "functions": {
+      "name": "entity.name.function.zrud",
+      "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(\\()"
+    },
+    "operators": {
+      "name": "keyword.operator.zrud",
+      "match": "(\\+|-|\\*|/|%|==|!=|<|>|<=|>=|&&|\\|\\||!|\\+=|-=|\\*=|/=|=|->|=>|\\.|,|;|:|\\{|\\}|\\(|\\)|\\[|\\])"
+    },
+    "attributes": {
+      "name": "keyword.other.attribute.zrud",
+      "match": "@(syscall|emit_bytes)"
+    }
+  }
+}
