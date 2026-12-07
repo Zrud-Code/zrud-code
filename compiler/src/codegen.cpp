@@ -409,13 +409,16 @@ void CodeGen::compile_expr(const Expr* expr) {
                     }
                 }
                 // Align stack to 16 bytes before call
-                emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xe2);  // mov rdx, rsp
+                // Save rsp on stack (NOT in caller-saved register rdx)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xec); emitter_.emit_byte(0x08);  // sub rsp, 8
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0x24); emitter_.emit_byte(0x24);  // mov [rsp], rsp
                 emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xe4); emitter_.emit_byte(0xf0);  // and rsp, -16
                 // Call function (relative offset will be patched later)
                 emitter_.emit_byte(0xe8);  // call rel32
                 emitter_.emit_i32(0);  // placeholder offset - will be patched
                 // Restore stack: arguments + alignment
-                emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xe4);  // mov rsp, rdx (restore rsp before args)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x8b); emitter_.emit_byte(0x24); emitter_.emit_byte(0x24);  // mov rsp, [rsp] (restore rsp before args)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc4); emitter_.emit_byte(0x08);  // add rsp, 8 (remove saved rsp slot)
                 emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc4); emitter_.emit_byte(static_cast<uint8_t>(stack_args * 8));  // add rsp, stack_args*8
                 // Restore callee-saved registers
                 emitter_.emit_byte(0x41); emitter_.emit_byte(0x5f);  // pop r15
