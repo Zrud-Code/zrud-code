@@ -1,32 +1,32 @@
 # The Zrud Programming Language
 
-## Pendahuluan
-- [Apa itu Zrud Code?](intro.md)
-- [Filosofi Desain](philosophy.md)
-- [Perbandingan dengan Bahasa Lain](comparison.md)
+## Introduction
+- [What is Zrud Code?](intro.md)
+- [Design Philosophy](philosophy.md)
+- [Comparison with Other Languages](comparison.md)
 
-## Memulai
-- [Instalasi](installation.md)
+## Getting Started
+- [Installation](installation.md)
 - [Hello World](hello-world.md)
-- [Contoh Pertama](first-example.md)
+- [First Example](first-example.md)
 
-## Sintaks Dasar
-- [Variabel dan Tipe](variables.md)
-- [Fungsi](functions.md)
-- [Kontrol Alur](control-flow.md)
+## Basic Syntax
+- [Variables and Types](variables.md)
+- [Functions](functions.md)
+- [Control Flow](control-flow.md)
 - [Match Expression](match.md)
 
-## Sistem Tipe
-- [Tipe Primitif](primitive-types.md)
-- [Tipe Komposit](composite-types.md)
+## Type System
+- [Primitive Types](primitive-types.md)
+- [Composite Types](composite-types.md)
 - [Generics](generics.md)
-- [Optional dan Result](optional-result.md)
+- [Optional and Result](optional-result.md)
 
-## Fitur Lanjutan
-- [Interface dan Impl](interface-impl.md)
+## Advanced Features
+- [Interface and Impl](interface-impl.md)
 - [Async / Await](async-await.md)
-- [Unsafe dan Low-Level](unsafe.md)
-- [Syscall dan Emit Bytes](syscall.md)
+- [Unsafe and Low-Level](unsafe.md)
+- [Syscall and Emit Bytes](syscall.md)
 
 ## Standard Library
 - [std::io](std-io.md)
@@ -42,12 +42,12 @@
 - [zrud-fmt](fmt.md)
 - [VS Code Extension](vscode.md)
 
-## Kontribusi
-- [Cara Berkontribusi](../CONTRIBUTING.md)
-- [Kode Etik](../CODE_OF_CONDUCT.md)
-- [Tata Kelola](../GOVERNANCE.md)
-- [Keamanan](../SECURITY.md)
+## Contributing
+- [How to Contribute](../CONTRIBUTING.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Governance](../GOVERNANCE.md)
+- [Security](../SECURITY.md)
 
-## Referensi
-- [Spesifikasi Bahasa](../SPEC.md)
+## References
+- [Language Specification](../SPEC.md)
 - [Roadmap](roadmap.md)
