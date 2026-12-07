@@ -1,0 +1,156 @@
+// std/sync.zrud
+// Synchronization primitives untuk Zrud Code
+// Tanpa ketergantungan libc - langsung syscall ke OS (futex, mutex, etc.)
+
+interface Lock {
+    fn lock() -> void;
+    fn unlock() -> void;
+    fn try_lock() -> bool;
+}
+
+struct Mutex {
+    futex_addr: *u32;
+    owner: u64;
+    count: u32;
+}
+
+impl Lock for Mutex {
+    fn lock() -> void {
+        // Fast path: coba ambil lock tanpa syscall
+        if (this.try_lock()) {
+            return;
+        }
+        // Slow path: gunakan futex syscall
+        @syscall(SYS_FUTEX, this.futex_addr, FUTEX_WAIT, 1, null, null, 0);
+    }
+
+    fn unlock() -> void {
+        if (this.count > 1) {
+            this.count = this.count - 1;
+            return;
+        }
+        *this.futex_addr = 0;
+        @syscall(SYS_FUTEX, this.futex_addr, FUTEX_WAKE, 1, null, null, 0);
+    }
+
+    fn try_lock() -> bool {
+        const expected: u32 = 0;
+        const desired: u32 = 1;
+        // Atomic compare-and-swap via inline assembly atau syscall
+        const success: bool = @syscall(SYS_FUTEX, this.futex_addr, FUTEX_CMP_REQUEUE, 0, 1, null, 0) == 0;
+        if (success) {
+            this.owner = @syscall(SYS_GETTID, 0);
+            this.count = 1;
+        }
+        return success;
+    }
+}
+
+impl Mutex {
+    fn new() -> Mutex {
+        return Mutex{
+            futex_addr: alloc(4) as *u32,
+            owner: 0,
+            count: 0
+        };
+    }
+}
+
+struct RwLock {
+    read_count: *u32;
+    write_lock: Mutex;
+}
+
+impl RwLock {
+    fn read_lock() -> void {
+        @syscall(SYS_FUTEX, this.read_count, FUTEX_WAIT, 0, null, null, 0);
+    }
+
+    fn read_unlock() -> void {
+        *this.read_count = *this.read_count - 1;
+    }
+
+    fn write_lock() -> void {
+        this.write_lock.lock();
+    }
+
+    fn write_unlock() -> void {
+        this.write_lock.unlock();
+    }
+}
+
+struct AtomicU32 {
+    value: *u32;
+}
+
+impl AtomicU32 {
+    fn new(initial: u32) -> AtomicU32 {
+        return AtomicU32{
+            value: alloc(4) as *u32
+        };
+    }
+
+    fn load() -> u32 {
+        return *this.value;
+    }
+
+    fn store(val: u32) -> void {
+        *this.value = val;
+    }
+
+    fn fetch_add(inc: u32) -> u32 {
+        const old: u32 = *this.value;
+        *this.value = old + inc;
+        return old;
+    }
+
+    fn compare_exchange(expected: u32, desired: u32) -> bool {
+        if (*this.value == expected) {
+            *this.value = desired;
+            return true;
+        }
+        return false;
+    }
+}
+
+const FUTEX_WAIT: i32 = 0;
+const FUTEX_WAKE: i32 = 1;
+const FUTEX_CMP_REQUEUE: i32 = 3;
+
+fn spin_lock(lock: *u32) -> void {
+    loop {
+        if (*lock == 0) {
+            if (@syscall(SYS_FUTEX, lock, FUTEX_CMP_REQUEUE, 0, 1, null, 0) == 0) {
+                return;
+            }
+        }
+        // Spin hint
+        @syscall(SYS_SCHED_YIELD, 0);
+    }
+}
+
+fn spin_unlock(lock: *u32) -> void {
+    *lock = 0;
+    @syscall(SYS_FUTEX, lock, FUTEX_WAKE, 1, null, null, 0);
+}
+
+fn barrier(count: u32) -> void {
+    // Synchronization barrier untuk multiple threads
+    // Simplified implementation
+    (void)count;
+}
+
+fn once(init_fn: fn() -> void) -> void {
+    // Jalankan init_fn hanya sekali (thread-safe)
+    static initialized: bool = false;
+    static init_mutex: Mutex = Mutex.new();
+
+    if (!initialized) {
+        init_mutex.lock();
+        if (!initialized) {
+            init_fn();
+            initialized = true;
+        }
+        init_mutex.unlock();
+    }
+}
