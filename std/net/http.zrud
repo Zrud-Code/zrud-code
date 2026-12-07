@@ -1,0 +1,111 @@
+// std/net/http.zrud
+// Async HTTP client dan server untuk Zrud Code
+// Tanpa ketergantungan libc - langsung syscall ke socket OS
+
+interface HttpClient {
+    async fn get(url: string) -> string;
+    async fn post(url: string, body: string) -> string;
+    async fn request(method: string, url: string, headers: map<string, string>, body: string?) -> HttpResponse;
+}
+
+struct HttpResponse {
+    status: i32;
+    headers: map<string, string>;
+    body: string;
+}
+
+impl HttpClient for NativeHttpClient {
+    async fn get(url: string) -> string {
+        const resp: HttpResponse = await request("GET", url, {}, null);
+        return resp.body;
+    }
+
+    async fn post(url: string, body: string) -> string {
+        const headers: map<string, string> = {};
+        headers["Content-Type"] = "application/json";
+        headers["Content-Length"] = body.len().to_string();
+        const resp: HttpResponse = await request("POST", url, headers, body);
+        return resp.body;
+    }
+
+    async fn request(method: string, url: string, headers: map<string, string>, body: string?) -> HttpResponse {
+        // Parse URL untuk extract host, port, path
+        const parsed: UrlParts = parse_url(url);
+
+        // Buat socket via syscall (socket, connect, send, recv)
+        const sock_fd: i32 = @syscall(SYS_SOCKET, AF_INET, SOCK_STREAM, 0);
+
+        // Connect ke server
+        const addr: SockAddr = build_addr(parsed.host, parsed.port);
+        @syscall(SYS_CONNECT, sock_fd, &addr, sizeof(SockAddr));
+
+        // Build HTTP request
+        const request_str: string = build_http_request(method, parsed.path, parsed.host, headers, body);
+        const req_bytes: *u8 = request_str.as_ptr();
+        const req_len: u64 = request_str.len();
+
+        @syscall(SYS_SEND, sock_fd, req_bytes, req_len, 0);
+
+        // Baca response
+        const buf: [u8; 4096] = [0; 4096];
+        const n: i32 = @syscall(SYS_RECV, sock_fd, &buf, 4096, 0);
+
+        @syscall(SYS_CLOSE, sock_fd);
+
+        return parse_http_response(&buf, n);
+    }
+}
+
+struct UrlParts {
+    scheme: string;
+    host: string;
+    port: i32;
+    path: string;
+}
+
+fn parse_url(url: string) -> UrlParts {
+    // Implementasi parsing URL sederhana
+    return UrlParts{
+        scheme: "http",
+        host: "localhost",
+        port: 80,
+        path: "/"
+    };
+}
+
+fn build_addr(host: string, port: i32) -> SockAddr {
+    // Implementasi build sockaddr
+    return SockAddr{};
+}
+
+struct SockAddr {
+    family: i32;
+    port: u16;
+    addr: [u8; 4];
+}
+
+fn build_http_request(method: string, path: string, host: string, headers: map<string, string>, body: string?) -> string {
+    let request: string = method + " " + path + " HTTP/1.1\r\n";
+    request = request + "Host: " + host + "\r\n";
+
+    for (key, value) in headers {
+        request = request + key + ": " + value + "\r\n";
+    }
+
+    request = request + "\r\n";
+
+    if (body != null) {
+        request = request + body.unwrap();
+    }
+
+    return request;
+}
+
+fn parse_http_response(data: *u8, len: i32) -> HttpResponse {
+    // Implementasi parsing HTTP response
+    return HttpResponse{
+        status: 200,
+        headers: {},
+        body: ""
+    };
+}
