@@ -1,5 +1,5 @@
 // examples/async_example.zrud
-// Contoh async/await dengan Zrud Code
+// async/await example with Zrud Code
 
 async fn fetch_user(id: i32) -> string {
     const url: string = "https://api.example.com/users/" + id.to_string();
@@ -22,7 +22,7 @@ async fn main_async() -> void {
 }
 
 fn main() -> void {
-    print("Memulai async example...");
-    // Event loop akan menjalankan main_async
+    print("Starting async example...");
+    // Event loop will run main_async
     @syscall(SYS_EPOLL_WAIT, 0, null, 0, -1);
 }
