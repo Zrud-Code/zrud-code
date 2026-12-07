@@ -1,25 +1,30 @@
 ---
 name: Feature Request
-about: Usulkan fitur baru untuk Zrud Code
+about: Propose a new feature for Zrud Code
 title: "[FEATURE] "
 labels: ["enhancement", "triage"]
 assignees: ""
 ---
 
-## Apakah fitur ini terkait dengan masalah?
-Jelaskan masalahnya. Mis. "Saya selalu kesulitan saat..."
+## Is this feature related to a problem?
 
-## Solusi yang Diharapkan
-Jelaskan solusi yang Anda inginkan.
+Describe the problem. E.g. "I always have trouble when..."
 
-## Alternatif yang Dipertimbangkan
-Jelaskan alternatif lain yang telah Anda pertimbangkan.
+## Expected Solution
 
-## Contoh Sintaks
-Jika memungkinkan, sertakan contoh sintaks Zrud Code yang diinginkan:
+Describe the solution you want.
+
+## Alternatives Considered
+
+Describe other alternatives you have considered.
+
+## Syntax Example
+
+If possible, include the desired Zrud Code syntax example:
 ```zrud
-// Contoh sintaks baru
+// New syntax example
 ```
 
-## Konteks Tambahan
-Tambahkan konteks lain yang relevan.
+## Additional Context
+
+Add any other relevant context.
