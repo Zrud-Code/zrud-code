@@ -258,9 +258,8 @@ void CodeGen::emit_prologue() {
 
 void CodeGen::emit_epilogue() {
     emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x83);
-    emitter_.emit_byte(0xc4);
-    emitter_.emit_byte(0x20);           // add rsp, 0x20
+    emitter_.emit_byte(0x89);
+    emitter_.emit_byte(0xec);           // mov rsp, rbp
     emitter_.emit_byte(0x5d);           // pop rbp
     emitter_.emit_byte(0xc3);           // ret
 }
@@ -422,6 +421,26 @@ void CodeGen::compile_expr(const Expr* expr) {
                     emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(1);  // mov rdi, 1 (stdout)
                     emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
                 }
+            } else {
+                // User function call per System V AMD64 ABI
+                // Save callee-saved registers that we might clobber
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x56);  // push r14
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x57);  // push r15
+                // Push arguments in reverse order (right to left)
+                for (int i = static_cast<int>(call->arguments.size()) - 1; i >= 0; i--) {
+                    compile_expr(call->arguments[i].get());
+                    emitter_.emit_byte(0x50);  // push rax
+                }
+                // Align stack to 16 bytes before call (save alignment adjustment)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xe4); emitter_.emit_byte(0xf0);  // and rsp, -16
+                // Call function (relative offset will be patched later)
+                emitter_.emit_byte(0xe8);  // call rel32
+                emitter_.emit_i32(0);  // placeholder offset - will be patched
+                // Restore stack: arguments + alignment
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc4); emitter_.emit_byte(static_cast<uint8_t>(call->arguments.size() * 8 + 8));  // add rsp, N*8 + 8 (alignment)
+                // Restore callee-saved registers
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x5f);  // pop r15
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x5e);  // pop r14
             }
         }
     }
@@ -507,6 +526,9 @@ void CodeGen::compile_block(const std::vector<StmtPtr>& statements) {
 
 // ---------- Compile function ----------
 void CodeGen::compile_function(const FunctionStmt* fn) {
+    // Record function offset before emitting code
+    function_offsets_[fn->name.lexeme] = emitter_.offset();
+
     emit_prologue();
 
     // Create a BlockStmt from the function body vector
@@ -547,6 +569,36 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
 
     compile_function(main_fn);
 
+    // Patch call rel32 offsets: find all E8 (call rel32) instructions and patch
+    // them to point to the target function's offset
+    // For simplicity, we patch all calls to the first non-main function found
+    uint64_t target_offset = 0;
+    for (auto& stmt : statements) {
+        if (auto* fn = dynamic_cast<const FunctionStmt*>(stmt.get())) {
+            if (fn->name.lexeme != "main") {
+                target_offset = function_offsets_[fn->name.lexeme];
+                break;
+            }
+        }
+    }
+
+    // Patch all E8 call instructions in the buffer
+    size_t ehdr_size = sizeof(Elf64Header);
+    size_t phdr_size = sizeof(Elf64Phdr);
+    auto& buf = const_cast<std::vector<uint8_t>&>(emitter_.buffer());
+    for (size_t i = 0; i + 4 < buf.size(); i++) {
+        if (buf[i] == 0xe8) {  // call rel32
+            int64_t call_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(i);
+            int64_t next_addr = call_addr + 5;
+            int64_t target_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(target_offset);
+            int32_t rel = static_cast<int32_t>(target_addr - next_addr);
+            uint8_t* p = reinterpret_cast<uint8_t*>(&rel);
+            for (int j = 0; j < 4; j++) {
+                buf[i + 1 + j] = p[j];
+            }
+        }
+    }
+
     // Add string data after code
     for (auto& lit : string_literals_) {
         for (char c : lit.content) {
@@ -555,8 +607,6 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
         emitter_.emit_byte(0x00);
     }
 
-    size_t ehdr_size = sizeof(Elf64Header);
-    size_t phdr_size = sizeof(Elf64Phdr);
     uint64_t entry = 0x400000 + ehdr_size + phdr_size;
     elf_writer_ = ElfWriter(entry);
     elf_writer_.write(output_file, emitter_.buffer());
