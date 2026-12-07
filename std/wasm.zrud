@@ -1,0 +1,81 @@
+// std/wasm.zrud
+// WebAssembly interop untuk Zrud Code
+// Memungkinkan kode Zrud dieksekusi di browser dan WASM runtime
+
+interface WasmModule {
+    fn instantiate(bytes: *u8, len: u64) -> Result<WasmInstance, string>;
+    fn export_function(name: string) -> *u8;
+    fn export_memory() -> *u8;
+}
+
+struct WasmInstance {
+    module_ptr: *u8;
+    memory_ptr: *u8;
+    exports: map<string, *u8>;
+}
+
+impl WasmModule for NativeWasmModule {
+    fn instantiate(bytes: *u8, len: u64) -> Result<WasmInstance, string> {
+        // WASM instantiation via syscall atau browser API
+        // Simplified implementation
+        const instance: WasmInstance = WasmInstance{
+            module_ptr: bytes,
+            memory_ptr: null as *u8,
+            exports: {}
+        };
+        return Result.Ook(instance);
+    }
+
+    fn export_function(name: string) -> *u8 {
+        // Return pointer to exported WASM function
+        return null as *u8;
+    }
+
+    fn export_memory() -> *u8 {
+        // Return pointer to WASM linear memory
+        return null as *u8;
+    }
+}
+
+struct NativeWasmModule;
+
+impl WasmInstance {
+    fn call(name: string, args: array<u64>) -> u64 {
+        // Call exported WASM function by name
+        // Simplified implementation
+        return 0;
+    }
+
+    fn memory_read(offset: u64, len: u64) -> array<u8> {
+        // Read from WASM linear memory
+        return [];
+    }
+
+    fn memory_write(offset: u64, data: array<u8>) -> void {
+        // Write to WASM linear memory
+        (void)offset; (void)data;
+    }
+}
+
+fn wasm_instantiate(bytes: *u8, len: u64) -> Result<WasmInstance, string> {
+    const module: NativeWasmModule = NativeWasmModule;
+    return module.instantiate(bytes, len);
+}
+
+fn wasm_call(instance: WasmInstance, name: string, args: array<u64>) -> u64 {
+    return instance.call(name, args);
+}
+
+fn wasm_memory(instance: WasmInstance) -> *u8 {
+    return instance.memory_ptr;
+}
+
+// WASM import functions (dipanggil dari WASM ke host)
+extern "wasm" {
+    fn fd_write(fd: u32, iovs: *u8, iovs_len: u32, nwritten: *u32) -> u32;
+    fn fd_read(fd: u32, iovs: *u8, iovs_len: u32, nread: *u32) -> u32;
+    fn fd_close(fd: u32) -> u32;
+    fn proc_exit(code: u32) -> void;
+    fn random_get(buf: *u8, buf_len: u32) -> u32;
+    fn clock_time_now(id: u32, precision: u64, timestamp: *u64) -> u32;
+}
