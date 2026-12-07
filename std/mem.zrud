@@ -1,6 +1,6 @@
 // std/mem.zrud
-// Custom Memory Allocator untuk Zrud Code
-// Seperti Zig - tanpa Garbage Collector, manajemen memori deterministik
+// Custom Memory Allocator for Zrud Code
+// Like Zig - no Garbage Collector, deterministic memory management
 
 interface Allocator {
     fn alloc(size: u64, align: u64) -> *u8;
@@ -23,14 +23,14 @@ impl Allocator for GPA {
     }
 
     fn free(ptr: *u8, size: u64) -> void {
-        // GPA tidak free secara individual (arena-style)
-        // Gunakan reset() untuk membersihkan semua
+        // GPA does not free individually (arena-style)
+        // Use reset() to clean all
         (void)ptr; (void)size;
     }
 
     fn realloc(ptr: *u8, old_size: u64, new_size: u64, align: u64) -> *u8 {
         const new_ptr: *u8 = this.alloc(new_size, align);
-        // Copy data dari ptr ke new_ptr
+        // Copy data from ptr to new_ptr
         // Simplified: just return new_ptr
         return new_ptr;
     }
@@ -65,7 +65,7 @@ impl Allocator for ArenaAllocator {
     }
 
     fn free(ptr: *u8, size: u64) -> void {
-        // ArenaAllocator tidak free secara individual
+        // ArenaAllocator does not free individually
         (void)ptr; (void)size;
     }
 
@@ -97,7 +97,7 @@ impl Allocator for HeapAllocator {
     }
 
     fn free(ptr: *u8, size: u64) -> void {
-        // Tidak ada free otomatis - programmer bertanggung jawab
+        // No automatic free - programmer is responsible
         (void)ptr; (void)size;
     }
 
