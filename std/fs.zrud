@@ -1,0 +1,109 @@
+// std/fs.zrud
+// Modul File System untuk Zrud Code
+// Tanpa ketergantungan libc - langsung syscall ke OS
+
+interface FileSystem {
+    fn read(path: string) -> Result<string, i32>;
+    fn write(path: string, data: string) -> Result<void, i32>;
+    fn exists(path: string) -> bool;
+    fn mkdir(path: string) -> Result<void, i32>;
+    fn remove(path: string) -> Result<void, i32>;
+    fn rename(from: string, to: string) -> Result<void, i32>;
+}
+
+impl FileSystem for NativeFileSystem {
+    fn read(path: string) -> Result<string, i32> {
+        const file: Result<File, i32> = io.open(path, O_RDONLY);
+        if (file.is_err()) {
+            return Result.Err(file.unwrap_err());
+        }
+        const f: File = file.unwrap();
+
+        let content: string = "";
+        const buf: [u8; 4096] = [0; 4096];
+        loop {
+            const n: i32 = f.read(&buf, 4096);
+            if (n <= 0) {
+                break;
+            }
+            content = content + buf_to_string(&buf, n);
+        }
+
+        io.close(f);
+        return Result.Ok(content);
+    }
+
+    fn write(path: string, data: string) -> Result<void, i32> {
+        const file: Result<File, i32> = io.open(path, O_WRONLY | O_CREAT | O_TRUNC);
+        if (file.is_err()) {
+            return Result.Err(file.unwrap_err());
+        }
+        const f: File = file.unwrap();
+
+        const bytes: *u8 = data.as_ptr();
+        const len: u64 = data.len();
+        const written: i32 = f.write(bytes, len);
+
+        io.close(f);
+
+        if (written < 0) {
+            return Result.Err(written);
+        }
+        return Result.Ook(());
+    }
+
+    fn exists(path: string) -> bool {
+        const fd: i32 = @syscall(SYS_ACCESS, path.as_ptr(), F_OK);
+        return fd == 0;
+    }
+
+    fn mkdir(path: string) -> Result<void, i32> {
+        const ret: i32 = @syscall(SYS_MKDIR, path.as_ptr(), 0o755);
+        if (ret < 0) {
+            return Result.Err(ret);
+        }
+        return Result.Ook(());
+    }
+
+    fn remove(path: string) -> Result<void, i32> {
+        const ret: i32 = @syscall(SYS_UNLINK, path.as_ptr());
+        if (ret < 0) {
+            return Result.Err(ret);
+        }
+        return Result.Ook(());
+    }
+
+    fn rename(from: string, to: string) -> Result<void, i32> {
+        const ret: i32 = @syscall(SYS_RENAME, from.as_ptr(), to.as_ptr());
+        if (ret < 0) {
+            return Result.Err(ret);
+        }
+        return Result.Ook(());
+    }
+}
+
+const O_RDONLY: i32 = 0;
+const O_WRONLY: i32 = 1;
+const O_CREAT: i32 = 64;
+const O_TRUNC: i32 = 512;
+const F_OK: i32 = 0;
+
+fn buf_to_string(buf: *u8, len: i32) -> string {
+    // Konversi buffer byte ke string (simplified)
+    return "";
+}
+
+fn dir_list(path: string) -> Result<array<string>, i32> {
+    // List isi direktori
+    return Result.Ook([]);
+}
+
+fn file_size(path: string) -> Result<u64, i32> {
+    // Dapatkan ukuran file
+    return Result.Ook(0);
+}
+
+fn file_permissions(path: string) -> Result<u32, i32> {
+    // Dapatkan izin file
+    return Result.Ook(0);
+}
