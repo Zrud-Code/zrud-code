@@ -1,6 +1,6 @@
 // std/sync.zrud
-// Synchronization primitives untuk Zrud Code
-// Tanpa ketergantungan libc - langsung syscall ke OS (futex, mutex, etc.)
+// Synchronization primitives for Zrud Code
+// No libc dependency - direct syscall to OS (futex, mutex, etc.)
 
 interface Lock {
     fn lock() -> void;
@@ -16,11 +16,11 @@ struct Mutex {
 
 impl Lock for Mutex {
     fn lock() -> void {
-        // Fast path: coba ambil lock tanpa syscall
+        // Fast path: try to acquire lock without syscall
         if (this.try_lock()) {
             return;
         }
-        // Slow path: gunakan futex syscall
+        // Slow path: use futex syscall
         @syscall(SYS_FUTEX, this.futex_addr, FUTEX_WAIT, 1, null, null, 0);
     }
 
@@ -36,7 +36,7 @@ impl Lock for Mutex {
     fn try_lock() -> bool {
         const expected: u32 = 0;
         const desired: u32 = 1;
-        // Atomic compare-and-swap via inline assembly atau syscall
+        // Atomic compare-and-swap via inline assembly or syscall
         const success: bool = @syscall(SYS_FUTEX, this.futex_addr, FUTEX_CMP_REQUEUE, 0, 1, null, 0) == 0;
         if (success) {
             this.owner = @syscall(SYS_GETTID, 0);
@@ -135,13 +135,13 @@ fn spin_unlock(lock: *u32) -> void {
 }
 
 fn barrier(count: u32) -> void {
-    // Synchronization barrier untuk multiple threads
+    // Synchronization barrier for multiple threads
     // Simplified implementation
     (void)count;
 }
 
 fn once(init_fn: fn() -> void) -> void {
-    // Jalankan init_fn hanya sekali (thread-safe)
+    // Run init_fn only once (thread-safe)
     static initialized: bool = false;
     static init_mutex: Mutex = Mutex.new();
 
