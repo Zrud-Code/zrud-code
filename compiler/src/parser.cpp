@@ -56,7 +56,8 @@ StmtPtr Parser::parse_declaration() {
         if (match({TokenType::FN})) return parse_function();
         if (match({TokenType::LET, TokenType::CONST})) return parse_var_decl();
         return parse_statement();
-    } catch (std::runtime_error&) {
+    } catch (std::runtime_error& e) {
+        std::cerr << "Parse error: " << e.what() << "\n";
         synchronize();
         return nullptr;
     }
@@ -81,7 +82,9 @@ StmtPtr Parser::parse_var_decl() {
 }
 
 StmtPtr Parser::parse_function() {
+    std::cerr << "DEBUG parse_function: starting\n";
     Token name = consume(TokenType::IDENTIFIER, "Expect function name.");
+    std::cerr << "DEBUG parse_function: name='" << name.lexeme << "'\n";
 
     consume(TokenType::LEFT_PAREN, "Expect '(' after function name.");
     std::vector<Token> parameters;
@@ -112,9 +115,15 @@ StmtPtr Parser::parse_function() {
         is_async = true;
     }
 
+    std::cerr << "DEBUG parse_function: before LEFT_BRACE\n";
     consume(TokenType::LEFT_BRACE, "Expect '{' before function body.");
+    std::cerr << "DEBUG parse_function: after LEFT_BRACE\n";
     StmtPtr block_stmt = parse_block();
-    BlockStmt* block = static_cast<BlockStmt*>(block_stmt.get());
+    std::cerr << "DEBUG parse_function: after parse_block\n";
+    auto* block = dynamic_cast<BlockStmt*>(block_stmt.get());
+    if (!block) {
+        throw std::runtime_error("Expect block statement for function body.");
+    }
     std::vector<StmtPtr> body = std::move(block->statements);
 
     return std::make_unique<FunctionStmt>(FunctionStmt{name, parameters, parameter_types, return_type, is_async, std::move(body)});
