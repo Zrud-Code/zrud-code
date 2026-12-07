@@ -1,0 +1,47 @@
+[project]
+name = "my-app"
+version = "0.1.0"
+edition = "2026"
+description = "A Zrud Code application"
+license = "MIT"
+repository = "https://github.com/Zrud-Code/zrud-code"
+
+[package]
+name = "my-app"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+# std = { version = "1.0", features = ["io", "net", "fs"] }
+
+[target.x86_64-linux]
+linker = "zrud-link"
+flags = ["-O2", "-march=native"]
+
+[target.x86_64-windows]
+linker = "zrud-link.exe"
+flags = ["-O2"]
+
+[target.aarch64-macos]
+linker = "zrud-link"
+flags = ["-O2"]
+
+[target.wasm32]
+linker = "zrud-link-wasm"
+flags = ["-O2", "-s"]
+
+[profile.dev]
+opt-level = 0
+debug = true
+panic = "abort"
+
+[profile.release]
+opt-level = 3
+debug = false
+panic = "abort"
+lto = true
+codegen-units = 1
+
+[workspace]
+members = ["."]
+exclude = []
