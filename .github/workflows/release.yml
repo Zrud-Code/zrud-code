@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        include:
+          - os: ubuntu-latest
+            artifact_name: zrudc-linux-x86_64
+          - os: windows-latest
+            artifact_name: zrudc-windows-x86_64.exe
+          - os: macos-latest
+            artifact_name: zrudc-macos-x86_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential cmake ninja-build
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G "Ninja Multi-Config" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17 \
+            -DCMAKE_CXX_STANDARD_REQUIRED=ON \
+            -DCMAKE_CXX_EXTENSIONS=OFF
+
+      - name: Build zrudc compiler
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Upload binary artifact
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ github.event.release.upload_url }}
+          asset_path: build/zrudc*
+          asset_name: ${{ matrix.artifact_name }}
+          asset_content_type: application/octet-stream
+
+  create-release:
+    runs-on: ubuntu-latest
+    needs: release
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Zrud Code ${{ github.ref }}
+          body: |
+            ## Zrud Code ${{ github.ref }}
+
+            Native binary releases for:
+            - Linux x86_64
+            - Windows x86_64
+            - macOS x86_64
+
+            ### Install
+            ```bash
+            curl -fsSL https://github.com/Zrud-Code/zrud-code/releases/download/${{ github.ref }}/zrudc-linux-x86_64 -o zrudc
+            chmod +x zrudc
+            ./zrudc --help
+            ```
+
+            ### Quick Start
+            ```zrud
+            fn main() -> void {
+                print("Hello, Zrud Code!");
+            }
+            ```
+          draft: false
+          prerelease: false
