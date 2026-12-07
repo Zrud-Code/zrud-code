@@ -1,21 +1,26 @@
-## Deskripsi
-Jelaskan perubahan yang Anda buat.
+## Description
 
-## Tipe Perubahan
-- [ ] Bug fix (perubahan non-breaking yang memperbaiki bug)
-- [ ] Fitur baru (perubahan non-breaking yang menambah fungsionalitas)
-- [ ] Breaking change (perbaikan atau fitur yang menyebabkan perilaku berubah)
-- [ ] Dokumentasi
+Describe the changes you made.
+
+## Change Type
+
+- [ ] Bug fix (non-breaking change that fixes a bug)
+- [ ] New feature (non-breaking change that adds functionality)
+- [ ] Breaking change (fix or feature that causes behavior change)
+- [ ] Documentation
 
 ## Checklist
-- [ ] Saya telah membaca CONTRIBUTING.md
-- [ ] Saya telah menjalankan test secara lokal
-- [ ] Kode saya mengikuti standar penulisan yang berlaku
-- [ ] Saya telah menambahkan test untuk fitur/perbaikan ini
-- [ ] Semua CI check lulus
 
-## Screenshot (jika UI)
-Tambahkan screenshot jika perubahan terkait tampilan.
+- [ ] I have read CONTRIBUTING.md
+- [ ] I have run tests locally
+- [ ] My code follows the applicable writing standards
+- [ ] I have added tests for this feature/fix
+- [ ] All CI checks pass
 
-## Konteks Tambahan
-Tambahkan konteks lain yang relevan.
+## Screenshot (if UI)
+
+Add screenshots if the change is related to the display.
+
+## Additional Context
+
+Add any other relevant context.
