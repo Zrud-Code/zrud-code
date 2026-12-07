@@ -1,0 +1,34 @@
+// examples/calculator.zrud
+// Contoh kalkulator sederhana dengan Zrud Code
+
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
+}
+
+fn sub(a: i32, b: i32) -> i32 {
+    return a - b;
+}
+
+fn mul(a: i32, b: i32) -> i32 {
+    return a * b;
+}
+
+fn div(a: i32, b: i32) -> i32 {
+    if b == 0 {
+        print("Error: division by zero");
+        return 0;
+    }
+    return a / b;
+}
+
+fn main() -> void {
+    const a: i32 = 10;
+    const b: i32 = 3;
+    
+    print("a = " + a.to_string());
+    print("b = " + b.to_string());
+    print("a + b = " + add(a, b).to_string());
+    print("a - b = " + sub(a, b).to_string());
+    print("a * b = " + mul(a, b).to_string());
+    print("a / b = " + div(a, b).to_string());
+}
