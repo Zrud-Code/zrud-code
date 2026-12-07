@@ -4,8 +4,6 @@
 #include <iostream>
 #include <algorithm>
 #include <variant>
-#include <unordered_map>
-#include <stack>
 
 namespace zrud {
 
@@ -77,7 +75,7 @@ void ElfWriter::write(const std::string& filename, const std::vector<uint8_t>& c
 
     Elf64Phdr phdr{};
     phdr.p_type = 1;       // PT_LOAD
-    phdr.p_flags = 7;      // R | W | X
+    phdr.p_flags = 5;      // R | X (W^X compliant)
     phdr.p_offset = 0;
     phdr.p_vaddr = 0x400000;
     phdr.p_paddr = 0x400000;
@@ -99,7 +97,6 @@ size_t CodeGen::alloc_reg() { return next_reg_++; }
 
 void CodeGen::free_reg(size_t reg) { (void)reg; }
 
-// Helper: emit mov rax, imm64
 void CodeGen::emit_mov_rax_imm64(int64_t value) {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
@@ -107,7 +104,6 @@ void CodeGen::emit_mov_rax_imm64(int64_t value) {
     emitter_.emit_i32(static_cast<int32_t>(value));
 }
 
-// Helper: emit mov rax, [rbp - offset]
 void CodeGen::emit_mov_rax_stack(int32_t offset) {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x8b);
@@ -115,7 +111,6 @@ void CodeGen::emit_mov_rax_stack(int32_t offset) {
     emitter_.emit_byte(static_cast<uint8_t>(offset & 0xFF));
 }
 
-// Helper: emit mov [rbp - offset], rax
 void CodeGen::emit_mov_stack_rax(int32_t offset) {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x89);
@@ -123,21 +118,18 @@ void CodeGen::emit_mov_stack_rax(int32_t offset) {
     emitter_.emit_byte(static_cast<uint8_t>(offset & 0xFF));
 }
 
-// Helper: emit add rax, rbx
 void CodeGen::emit_add_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x01);
     emitter_.emit_byte(0xc3);
 }
 
-// Helper: emit sub rax, rbx
 void CodeGen::emit_sub_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x29);
     emitter_.emit_byte(0xc3);
 }
 
-// Helper: emit imul rax, rbx
 void CodeGen::emit_imul_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x0f);
@@ -145,81 +137,32 @@ void CodeGen::emit_imul_rax_rbx() {
     emitter_.emit_byte(0xc3);
 }
 
-// Helper: emit idiv rax, rbx (rax = rax / rbx, rdx = rax % rbx)
 void CodeGen::emit_idiv_rax_rbx() {
     emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x99);  // cdq - sign-extend rax into rdx:rax
+    emitter_.emit_byte(0x99);  // cdq
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xf7);
     emitter_.emit_byte(0xfb);  // idiv rbx
 }
 
-// Helper: emit cmp rax, rbx
 void CodeGen::emit_cmp_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x39);
     emitter_.emit_byte(0xc3);
 }
 
-// Helper: emit sete al (set if equal)
-void CodeGen::emit_sete() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x94);
-    emitter_.emit_byte(0xc0);  // sete al
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0xb6);
-    emitter_.emit_byte(0xc0);  // movzx rax, al
-}
-
-// Helper: emit setne al (set if not equal)
-void CodeGen::emit_setne() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x95);
-    emitter_.emit_byte(0xc0);  // setne al
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0xb6);
-    emitter_.emit_byte(0xc0);  // movzx rax, al
-}
-
-// Helper: emit setl al (set if less than)
-void CodeGen::emit_setl() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x9c);
-    emitter_.emit_byte(0xc0);  // setl al
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0xb6);
-    emitter_.emit_byte(0xc0);  // movzx rax, al
-}
-
-// Helper: emit setg al (set if greater than)
-void CodeGen::emit_setg() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x9f);
-    emitter_.emit_byte(0xc0);  // setg al
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0xb6);
-    emitter_.emit_byte(0xc0);  // movzx rax, al
-}
-
-// Helper: emit je rel8
 void CodeGen::emit_je(int8_t rel8) {
     emitter_.emit_byte(0x74);
     emitter_.emit_byte(static_cast<uint8_t>(rel8));
 }
 
-// Helper: emit jmp rel8
 void CodeGen::emit_jmp(int8_t rel8) {
     emitter_.emit_byte(0xeb);
     emitter_.emit_byte(static_cast<uint8_t>(rel8));
 }
 
-// Helper: emit syscall write
 void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
-    (void)str;
+    (void)str; (void)len;
     // rax = 1 (sys_write)
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
@@ -245,7 +188,6 @@ void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
     emitter_.emit_byte(0x05);
 }
 
-// Helper: emit exit syscall
 void CodeGen::emit_exit(int code) {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
@@ -259,82 +201,30 @@ void CodeGen::emit_exit(int code) {
     emitter_.emit_byte(0x05);
 }
 
-// Helper: emit call rel32
 void CodeGen::emit_call_rel32(int32_t rel32) {
     emitter_.emit_byte(0xe8);
     emitter_.emit_i32(rel32);
 }
 
-// Helper: emit push rax
 void CodeGen::emit_push_rax() {
     emitter_.emit_byte(0x50);
 }
 
-// Helper: emit pop rax
 void CodeGen::emit_pop_rax() {
     emitter_.emit_byte(0x58);
 }
 
-// Helper: emit pop rbx
-void CodeGen::emit_pop_rbx() {
-    emitter_.emit_byte(0x5b);
-}
-
-// Helper: emit mov rdi, rax
 void CodeGen::emit_mov_rdi_rax() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x89);
     emitter_.emit_byte(0xc7);
 }
 
-// Helper: emit mov rax, rdi
 void CodeGen::emit_mov_rax_rdi() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x89);
     emitter_.emit_byte(0xf8);
 }
-
-// ---------- String literal storage ----------
-struct StringLiteral {
-    size_t offset;
-    std::string content;
-};
-
-std::vector<StringLiteral> string_literals_;
-size_t string_data_offset_ = 0;
-
-size_t CodeGen::add_string_literal(const std::string& str) {
-    for (auto& lit : string_literals_) {
-        if (lit.content == str) return lit.offset;
-    }
-    StringLiteral lit;
-    lit.offset = string_data_offset_;
-    lit.content = str;
-    string_literals_.push_back(lit);
-    string_data_offset_ += str.size() + 1;  // +1 for null terminator
-    return lit.offset;
-}
-
-// ---------- Variable environment ----------
-struct VarInfo {
-    int32_t stack_offset;
-    bool is_mutable;
-};
-
-std::unordered_map<std::string, VarInfo> var_env_;
-int32_t next_stack_offset_ = -8;  // grow downward from rbp
-
-int32_t CodeGen::alloc_stack_var(const std::string& name) {
-    if (var_env_.count(name)) {
-        return var_env_[name].stack_offset;
-    }
-    int32_t offset = next_stack_offset_;
-    next_stack_offset_ -= 8;
-    var_env_[name] = {offset, true};
-    return offset;
-}
-
-// ---------- Prologue / Epilogue ----------
 
 void CodeGen::emit_prologue() {
     emitter_.emit_byte(0x55);           // push rbp
@@ -355,6 +245,28 @@ void CodeGen::emit_epilogue() {
     emitter_.emit_byte(0x20);           // add rsp, 0x20
     emitter_.emit_byte(0x5d);           // pop rbp
     emitter_.emit_byte(0xc3);           // ret
+}
+
+size_t CodeGen::add_string_literal(const std::string& str) {
+    for (auto& lit : string_literals_) {
+        if (lit.content == str) return lit.offset;
+    }
+    StringLiteral lit;
+    lit.offset = string_data_offset_;
+    lit.content = str;
+    string_literals_.push_back(lit);
+    string_data_offset_ += str.size() + 1;
+    return lit.offset;
+}
+
+int32_t CodeGen::alloc_stack_var(const std::string& name) {
+    if (var_env_.count(name)) {
+        return var_env_[name].stack_offset;
+    }
+    int32_t offset = next_stack_offset_;
+    next_stack_offset_ -= 8;
+    var_env_[name] = {offset, true};
+    return offset;
 }
 
 // ---------- Compile expression ----------
@@ -393,7 +305,7 @@ void CodeGen::compile_expr(const Expr* expr) {
         // Compile right (rax = right)
         compile_expr(bin->right.get());
         // Pop left into rbx
-        emit_pop_rbx();
+        emitter_.emit_byte(0x5b);  // pop rbx
 
         TokenType op = bin->op.type;
         if (op == TokenType::PLUS) {
@@ -406,16 +318,40 @@ void CodeGen::compile_expr(const Expr* expr) {
             emit_idiv_rax_rbx();
         } else if (op == TokenType::EQUAL_EQUAL) {
             emit_cmp_rax_rbx();
-            emit_sete();
+            emitter_.emit_byte(0x48);
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0x94);
+            emitter_.emit_byte(0xc0);  // sete al
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0xb6);
+            emitter_.emit_byte(0xc0);  // movzx rax, al
         } else if (op == TokenType::BANG_EQUAL) {
             emit_cmp_rax_rbx();
-            emit_setne();
+            emitter_.emit_byte(0x48);
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0x95);
+            emitter_.emit_byte(0xc0);  // setne al
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0xb6);
+            emitter_.emit_byte(0xc0);  // movzx rax, al
         } else if (op == TokenType::LESS) {
             emit_cmp_rax_rbx();
-            emit_setl();
+            emitter_.emit_byte(0x48);
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0x9c);
+            emitter_.emit_byte(0xc0);  // setl al
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0xb6);
+            emitter_.emit_byte(0xc0);  // movzx rax, al
         } else if (op == TokenType::GREATER) {
             emit_cmp_rax_rbx();
-            emit_setg();
+            emitter_.emit_byte(0x48);
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0x9f);
+            emitter_.emit_byte(0xc0);  // setg al
+            emitter_.emit_byte(0x0f);
+            emitter_.emit_byte(0xb6);
+            emitter_.emit_byte(0xc0);  // movzx rax, al
         }
     }
     else if (auto* un = dynamic_cast<const UnaryExpr*>(expr)) {
@@ -520,13 +456,13 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
         (void)rel_forward;
     }
     else if (auto* blk = dynamic_cast<const BlockStmt*>(stmt)) {
-        compile_block(blk);
+        compile_block(blk->statements);
     }
 }
 
 // ---------- Compile block ----------
-void CodeGen::compile_block(const BlockStmt* block) {
-    for (auto& stmt : block->statements) {
+void CodeGen::compile_block(const std::vector<StmtPtr>& statements) {
+    for (auto& stmt : statements) {
         compile_stmt(stmt.get());
     }
 }
@@ -536,11 +472,14 @@ void CodeGen::compile_function(const FunctionStmt* fn) {
     emit_prologue();
 
     // Create a BlockStmt from the function body vector
-    BlockStmt block(fn->body);
-    compile_block(&block);
+    compile_block(fn->body);
 
-    // If no return statement was emitted, add exit 0
-    emit_epilogue();
+    // For main, exit instead of ret (no caller to return to)
+    if (fn->name.lexeme == "main") {
+        emit_exit(0);
+    } else {
+        emit_epilogue();
+    }
 }
 
 // ---------- Generate ----------
@@ -576,7 +515,9 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
         emitter_.emit_byte(0x00);
     }
 
-    uint64_t entry = 0x400000;
+    size_t ehdr_size = sizeof(Elf64Header);
+    size_t phdr_size = sizeof(Elf64Phdr);
+    uint64_t entry = 0x400000 + ehdr_size + phdr_size;
     elf_writer_ = ElfWriter(entry);
     elf_writer_.write(output_file, emitter_.buffer());
 }
