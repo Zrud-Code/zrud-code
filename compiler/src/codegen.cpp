@@ -201,6 +201,24 @@ void CodeGen::emit_exit(int code) {
     emitter_.emit_byte(0x05);
 }
 
+void CodeGen::emit_exit_from_rax() {
+    // rax already holds the exit code from the last return statement
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_i32(0);  // rdi = 0 (will be overwritten below)
+    // Actually we need to move rax to rdi then exit
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0x89);
+    emitter_.emit_byte(0xc7);  // mov rdi, rax
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc0);
+    emitter_.emit_i32(60);  // mov rax, 60 (sys_exit)
+    emitter_.emit_byte(0x0f);
+    emitter_.emit_byte(0x05);  // syscall
+}
+
 void CodeGen::emit_call_rel32(int32_t rel32) {
     emitter_.emit_byte(0xe8);
     emitter_.emit_i32(rel32);
@@ -380,9 +398,29 @@ void CodeGen::compile_expr(const Expr* expr) {
             if (var && var->name.lexeme == "print") {
                 if (!call->arguments.empty()) {
                     compile_expr(call->arguments[0].get());
-                    // For print, just exit with the value (for fib testing)
-                    // In real implementation, convert to string and sys_write
-                    emit_exit(0);  // placeholder
+                    // Convert rax (int64) to decimal string and sys_write to stdout
+                    // Use red zone below stack (128 bytes guaranteed by System V ABI)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x74); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rsi, [rsp-0x30]  (buffer pointer at end)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov rax, 10 (divisor)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc1); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov rcx, 10
+                    // Convert loop: divide rax by 10, store remainder as char
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x31); emitter_.emit_byte(0xd2);  // xor rdx, rdx
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xf7); emitter_.emit_byte(0xf1);  // div rcx  (rax = rax / 10, rdx = rax % 10)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x30);  // add rdx, 0x30  (convert to ASCII)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xee); emitter_.emit_byte(0x01);  // sub rsi, 1  (move buffer pointer back)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x88); emitter_.emit_byte(0x16);  // mov [rsi], dl  (store char)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x85); emitter_.emit_byte(0xc0);  // test rax, rax
+                    emitter_.emit_byte(0x75); emitter_.emit_byte(0xe2);  // jne -30 (loop back to div)
+                    // Add newline
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xee); emitter_.emit_byte(0x01);  // sub rsi, 1
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov dl, 0x0a (newline)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x88); emitter_.emit_byte(0x16);  // mov [rsi], dl
+                    // sys_write(1, rsi, length)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x54); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rdx, [rsp-0x30]  (end of buffer)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x29); emitter_.emit_byte(0xf2);  // sub rdx, rsi  (rdx = length)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(1);  // mov rax, 1 (sys_write)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(1);  // mov rdi, 1 (stdout)
+                    emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
                 }
             }
         }
@@ -415,7 +453,7 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
         } else {
             emit_mov_rax_imm64(0);
         }
-        emit_epilogue();
+        // Don't emit epilogue here - compile_function handles it
     }
     else if (auto* ifs = dynamic_cast<const IfStmt*>(stmt)) {
         compile_expr(ifs->condition.get());
@@ -474,9 +512,11 @@ void CodeGen::compile_function(const FunctionStmt* fn) {
     // Create a BlockStmt from the function body vector
     compile_block(fn->body);
 
-    // For main, exit instead of ret (no caller to return to)
+    // For main, exit with return value as exit code (no caller to return to)
     if (fn->name.lexeme == "main") {
-        emit_exit(0);
+        // rax should hold the return value from the last return statement
+        // If no return, rax = 0 (default)
+        emit_exit_from_rax();
     } else {
         emit_epilogue();
     }
