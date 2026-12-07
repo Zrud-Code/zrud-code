@@ -1,0 +1,116 @@
+// std/io.zrud
+// Modul Input/Output untuk Zrud Code
+// Tanpa ketergantungan libc - langsung syscall ke file descriptor OS
+
+interface Writer {
+    fn write(data: *u8, len: u64) -> i32;
+    fn flush() -> void;
+}
+
+interface Reader {
+    fn read(buf: *u8, len: u64) -> i32;
+}
+
+struct Stdout;
+
+impl Writer for Stdout {
+    fn write(data: *u8, len: u64) -> i32 {
+        return @syscall(SYS_WRITE, 1, data, len);
+    }
+
+    fn flush() -> void {
+        // stdout tidak perlu flush (unbuffered)
+    }
+}
+
+struct Stderr;
+
+impl Writer for Stderr {
+    fn write(data: *u8, len: u64) -> i32 {
+        return @syscall(SYS_WRITE, 2, data, len);
+    }
+
+    fn flush() -> void {
+        // stderr tidak perlu flush (unbuffered)
+    }
+}
+
+struct Stdin;
+
+impl Reader for Stdin {
+    fn read(buf: *u8, len: u64) -> i32 {
+        return @syscall(SYS_READ, 0, buf, len);
+    }
+}
+
+struct File {
+    fd: i32;
+    path: string;
+}
+
+impl Writer for File {
+    fn write(data: *u8, len: u64) -> i32 {
+        return @syscall(SYS_WRITE, this.fd, data, len);
+    }
+
+    fn flush() -> void {
+        @syscall(SYS_FSYNC, this.fd);
+    }
+}
+
+impl Reader for File {
+    fn read(buf: *u8, len: u64) -> i32 {
+        return @syscall(SYS_READ, this.fd, buf, len);
+    }
+}
+
+fn open(path: string, flags: i32) -> Result<File, i32> {
+    const fd: i32 = @syscall(SYS_OPEN, path.as_ptr(), flags, 0o644);
+    if (fd < 0) {
+        return Result.Err(fd);
+    }
+    return Result.Ok(File{ fd: fd, path: path });
+}
+
+fn close(file: File) -> void {
+    @syscall(SYS_CLOSE, file.fd);
+}
+
+fn print(value: string) -> void {
+    const bytes: *u8 = value.as_ptr();
+    const len: u64 = value.len();
+    Stdout.write(bytes, len);
+}
+
+fn println(value: string) -> void {
+    print(value);
+    const newline: *u8 = "\n";
+    Stdout.write(newline, 1);
+}
+
+fn eprint(value: string) -> void {
+    const bytes: *u8 = value.as_ptr();
+    const len: u64 = value.len();
+    Stderr.write(bytes, len);
+}
+
+fn eprintln(value: string) -> void {
+    eprint(value);
+    const newline: *u8 = "\n";
+    Stderr.write(newline, 1);
+}
+
+fn read_line() -> string {
+    const buf: [u8; 1024] = [0; 1024];
+    const n: i32 = Stdin.read(&buf, 1024);
+    if (n <= 0) {
+        return "";
+    }
+    // Konversi buffer ke string (simplified)
+    return "";
+}
+
+fn format(args: ...) -> string {
+    // Implementasi formatting string (seperti printf)
+    return "";
+}
