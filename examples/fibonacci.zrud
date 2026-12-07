@@ -7,5 +7,5 @@ fn fib(n: i32) -> i32 {
 
 fn main() -> void {
     const n: i32 = 10;
-    print("Fibonacci ke-" + n + " = " + fib(n));
+    print("Fibonacci of " + n + " = " + fib(n));
 }
