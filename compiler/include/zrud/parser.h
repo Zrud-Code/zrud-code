@@ -9,26 +9,73 @@
 
 namespace zrud {
 
-// ---------- Statements ----------
+// ============ Forward declarations ============
+struct Expr;
+using ExprPtr = std::unique_ptr<Expr>;
+
 struct Stmt;
 using StmtPtr = std::unique_ptr<Stmt>;
 
-struct VarDecl {
+// ============ Expressions (all derive from Expr) ============
+struct Expr {
+    virtual ~Expr() = default;
+};
+
+struct BinaryExpr : Expr {
+    ExprPtr left;
+    Token op;
+    ExprPtr right;
+};
+
+struct UnaryExpr : Expr {
+    Token op;
+    ExprPtr right;
+};
+
+struct LiteralExpr : Expr {
+    std::variant<int64_t, double, std::string, bool> value;
+};
+
+struct VariableExpr : Expr {
+    Token name;
+};
+
+struct AssignExpr : Expr {
+    Token name;
+    ExprPtr value;
+};
+
+struct CallExpr : Expr {
+    ExprPtr callee;
+    Token paren;
+    std::vector<ExprPtr> arguments;
+};
+
+struct GroupingExpr : Expr {
+    ExprPtr expression;
+};
+
+// ============ Statements (all derive from Stmt) ============
+struct Stmt {
+    virtual ~Stmt() = default;
+};
+
+struct VarDeclStmt : Stmt {
     Token name;
     std::optional<Token> type_annotation;
-    std::unique_ptr<Expr> initializer;
+    ExprPtr initializer;
     bool is_mutable;
 };
 
-struct PrintStmt {
-    std::unique_ptr<Expr> value;
+struct PrintStmt : Stmt {
+    ExprPtr value;
 };
 
-struct ExpressionStmt {
-    std::unique_ptr<Expr> expression;
+struct ExpressionStmt : Stmt {
+    ExprPtr expression;
 };
 
-struct FunctionStmt {
+struct FunctionStmt : Stmt {
     Token name;
     std::vector<Token> parameters;
     std::vector<Token> parameter_types;
@@ -37,146 +84,36 @@ struct FunctionStmt {
     std::vector<StmtPtr> body;
 };
 
-struct BlockStmt {
+struct BlockStmt : Stmt {
     std::vector<StmtPtr> statements;
 };
 
-struct IfStmt {
-    std::unique_ptr<Expr> condition;
+struct IfStmt : Stmt {
+    ExprPtr condition;
     StmtPtr then_branch;
     std::optional<StmtPtr> else_branch;
 };
 
-struct WhileStmt {
-    std::unique_ptr<Expr> condition;
+struct WhileStmt : Stmt {
+    ExprPtr condition;
     StmtPtr body;
 };
 
-struct ReturnStmt {
-    std::optional<std::unique_ptr<Expr>> value;
+struct ReturnStmt : Stmt {
+    std::optional<ExprPtr> value;
 };
 
 struct MatchArm {
-    std::unique_ptr<Expr> pattern;
-    std::unique_ptr<Expr> body;
+    ExprPtr pattern;
+    ExprPtr body;
 };
 
-struct Match {
-    std::unique_ptr<Expr> expr;
+struct MatchStmt : Stmt {
+    ExprPtr expr;
     std::vector<MatchArm> arms;
 };
 
-struct Stmt {
-    virtual ~Stmt() = default;
-};
-
-struct VarDeclStmt : Stmt {
-    VarDecl decl;
-};
-
-struct PrintStmtStmt : Stmt {
-    PrintStmt print;
-};
-
-struct ExpressionStmtStmt : Stmt {
-    ExpressionStmt expr;
-};
-
-struct FunctionStmtStmt : Stmt {
-    FunctionStmt fn;
-};
-
-struct BlockStmtStmt : Stmt {
-    BlockStmt block;
-};
-
-struct IfStmtStmt : Stmt {
-    IfStmt if_stmt;
-};
-
-struct WhileStmtStmt : Stmt {
-    WhileStmt while_stmt;
-};
-
-struct ReturnStmtStmt : Stmt {
-    ReturnStmt ret;
-};
-
-struct MatchStmtStmt : Stmt {
-    Match match;
-};
-
-// ---------- Expressions ----------
-struct Expr;
-using ExprPtr = std::unique_ptr<Expr>;
-
-struct Binary {
-    std::unique_ptr<Expr> left;
-    Token op;
-    std::unique_ptr<Expr> right;
-};
-
-struct Unary {
-    Token op;
-    std::unique_ptr<Expr> right;
-};
-
-struct Literal {
-    std::variant<int64_t, double, std::string, bool> value;
-};
-
-struct Variable {
-    Token name;
-};
-
-struct Assign {
-    Token name;
-    std::unique_ptr<Expr> value;
-};
-
-struct Call {
-    std::unique_ptr<Expr> callee;
-    Token paren;
-    std::vector<std::unique_ptr<Expr>> arguments;
-};
-
-struct Grouping {
-    std::unique_ptr<Expr> expression;
-};
-
-struct Expr {
-    virtual ~Expr() = default;
-};
-
-struct BinaryExpr : Expr {
-    Binary binary;
-};
-
-struct UnaryExpr : Expr {
-    Unary unary;
-};
-
-struct LiteralExpr : Expr {
-    Literal literal;
-};
-
-struct VariableExpr : Expr {
-    Variable variable;
-};
-
-struct AssignExpr : Expr {
-    Assign assign;
-};
-
-struct CallExpr : Expr {
-    Call call;
-};
-
-struct GroupingExpr : Expr {
-    Grouping grouping;
-};
-
-// ---------- Parser ----------
+// ============ Parser ============
 class Parser {
 public:
     explicit Parser(std::vector<Token> tokens);

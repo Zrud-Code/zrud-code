@@ -38,11 +38,6 @@ Token Parser::consume(TokenType type, const std::string& message) {
     throw std::runtime_error("Parser error: " + message);
 }
 
-bool Parser::check_keyword(TokenType type) const {
-    if (is_at_end()) return false;
-    return tokens_[current_].type == type;
-}
-
 std::vector<StmtPtr> Parser::parse() {
     return parse_statements();
 }
@@ -50,7 +45,8 @@ std::vector<StmtPtr> Parser::parse() {
 std::vector<StmtPtr> Parser::parse_statements() {
     std::vector<StmtPtr> statements;
     while (!is_at_end()) {
-        statements.push_back(parse_declaration());
+        StmtPtr stmt = parse_declaration();
+        if (stmt) statements.push_back(std::move(stmt));
     }
     return statements;
 }
@@ -59,7 +55,6 @@ StmtPtr Parser::parse_declaration() {
     try {
         if (match({TokenType::FN})) return parse_function();
         if (match({TokenType::LET, TokenType::CONST})) return parse_var_decl();
-        if (match({TokenType::PRINT})) return parse_print_stmt();
         return parse_expr_stmt();
     } catch (std::runtime_error&) {
         synchronize();
@@ -82,7 +77,7 @@ StmtPtr Parser::parse_var_decl() {
     }
 
     consume(TokenType::SEMICOLON, "Expect ';' after variable declaration.");
-    return std::make_unique<VarDecl>(VarDecl{name, type_annotation, std::move(initializer), is_mutable});
+    return std::make_unique<VarDeclStmt>(VarDeclStmt{name, type_annotation, std::move(initializer), is_mutable});
 }
 
 StmtPtr Parser::parse_function() {
@@ -113,15 +108,11 @@ StmtPtr Parser::parse_function() {
     }
 
     consume(TokenType::LEFT_BRACE, "Expect '{' before function body.");
-    std::vector<StmtPtr> body = parse_block()->statements;
+    StmtPtr block_stmt = parse_block();
+    BlockStmt* block = static_cast<BlockStmt*>(block_stmt.get());
+    std::vector<StmtPtr> body = std::move(block->statements);
 
     return std::make_unique<FunctionStmt>(FunctionStmt{name, parameters, parameter_types, return_type, is_async, std::move(body)});
-}
-
-StmtPtr Parser::parse_print_stmt() {
-    ExprPtr value = parse_expression();
-    consume(TokenType::SEMICOLON, "Expect ';' after value.");
-    return std::make_unique<PrintStmt>(PrintStmt{std::move(value)});
 }
 
 StmtPtr Parser::parse_expr_stmt() {
@@ -165,7 +156,8 @@ StmtPtr Parser::parse_return_stmt() {
 StmtPtr Parser::parse_block() {
     std::vector<StmtPtr> statements;
     while (!check(TokenType::RIGHT_BRACE) && !is_at_end()) {
-        statements.push_back(parse_declaration());
+        StmtPtr stmt = parse_declaration();
+        if (stmt) statements.push_back(std::move(stmt));
     }
     consume(TokenType::RIGHT_BRACE, "Expect '}' after block.");
     return std::make_unique<BlockStmt>(BlockStmt{std::move(statements)});
@@ -190,8 +182,8 @@ ExprPtr Parser::parse_assignment() {
         Token equals = previous();
         ExprPtr value = parse_assignment();
 
-        if (auto* var = dynamic_cast<Variable*>(expr.get())) {
-            return std::make_unique<Assign>(Assign{var->name, std::move(value)});
+        if (auto* var = dynamic_cast<VariableExpr*>(expr.get())) {
+            return std::make_unique<AssignExpr>(AssignExpr{var->name, std::move(value)});
         }
         throw std::runtime_error("Invalid assignment target.");
     }
@@ -213,7 +205,7 @@ ExprPtr Parser::parse_match() {
             if (!match({TokenType::COMMA})) break;
         }
         consume(TokenType::RIGHT_BRACE, "Expect '}' after match arms.");
-        return std::make_unique<Match>(Match{std::move(expr), std::move(arms)});
+        return std::make_unique<MatchStmt>(MatchStmt{std::move(expr), std::move(arms)});
     }
 
     return expr;
@@ -224,7 +216,7 @@ ExprPtr Parser::parse_or() {
     while (match({TokenType::PIPE_PIPE})) {
         Token op = previous();
         ExprPtr right = parse_and();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -234,7 +226,7 @@ ExprPtr Parser::parse_and() {
     while (match({TokenType::AMP_AMP})) {
         Token op = previous();
         ExprPtr right = parse_equality();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -244,7 +236,7 @@ ExprPtr Parser::parse_equality() {
     while (match({TokenType::EQUAL_EQUAL, TokenType::BANG_EQUAL})) {
         Token op = previous();
         ExprPtr right = parse_comparison();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -254,7 +246,7 @@ ExprPtr Parser::parse_comparison() {
     while (match({TokenType::GREATER, TokenType::GREATER_EQUAL, TokenType::LESS, TokenType::LESS_EQUAL})) {
         Token op = previous();
         ExprPtr right = parse_term();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -264,7 +256,7 @@ ExprPtr Parser::parse_term() {
     while (match({TokenType::MINUS, TokenType::PLUS})) {
         Token op = previous();
         ExprPtr right = parse_factor();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -274,7 +266,7 @@ ExprPtr Parser::parse_factor() {
     while (match({TokenType::SLASH, TokenType::STAR, TokenType::PERCENT})) {
         Token op = previous();
         ExprPtr right = parse_unary();
-        expr = std::make_unique<Binary>(Binary{std::move(expr), op, std::move(right)});
+        expr = std::make_unique<BinaryExpr>(BinaryExpr{std::move(expr), op, std::move(right)});
     }
     return expr;
 }
@@ -283,7 +275,7 @@ ExprPtr Parser::parse_unary() {
     if (match({TokenType::BANG, TokenType::MINUS})) {
         Token op = previous();
         ExprPtr right = parse_unary();
-        return std::make_unique<Unary>(Unary{op, std::move(right)});
+        return std::make_unique<UnaryExpr>(UnaryExpr{op, std::move(right)});
     }
     return parse_call();
 }
@@ -301,7 +293,7 @@ ExprPtr Parser::parse_call() {
             }
             consume(TokenType::RIGHT_PAREN, "Expect ')' after arguments.");
             Token paren = previous();
-            expr = std::make_unique<Call>(Call{std::move(expr), paren, std::move(arguments)});
+            expr = std::make_unique<CallExpr>(CallExpr{std::move(expr), paren, std::move(arguments)});
         } else {
             break;
         }
@@ -311,23 +303,23 @@ ExprPtr Parser::parse_call() {
 }
 
 ExprPtr Parser::parse_primary() {
-    if (match({TokenType::FALSE})) return std::make_unique<Literal>(Literal{false});
-    if (match({TokenType::TRUE})) return std::make_unique<Literal>(Literal{true});
+    if (match({TokenType::FALSE})) return std::make_unique<LiteralExpr>(LiteralExpr{false});
+    if (match({TokenType::TRUE})) return std::make_unique<LiteralExpr>(LiteralExpr{true});
     if (match({TokenType::NUMBER})) {
-        return std::make_unique<Literal>(Literal{std::stoll(previous().lexeme)});
+        return std::make_unique<LiteralExpr>(LiteralExpr{std::stoll(previous().lexeme)});
     }
     if (match({TokenType::STRING})) {
-        return std::make_unique<Literal>(Literal{previous().lexeme});
+        return std::make_unique<LiteralExpr>(LiteralExpr{previous().lexeme});
     }
 
     if (match({TokenType::IDENTIFIER})) {
-        return std::make_unique<Variable>(Variable{previous()});
+        return std::make_unique<VariableExpr>(VariableExpr{previous()});
     }
 
     if (match({TokenType::LEFT_PAREN})) {
         ExprPtr expr = parse_expression();
         consume(TokenType::RIGHT_PAREN, "Expect ')' after expression.");
-        return std::make_unique<Grouping>(Grouping{std::move(expr)});
+        return std::make_unique<GroupingExpr>(GroupingExpr{std::move(expr)});
     }
 
     throw std::runtime_error("Expect expression.");

@@ -51,16 +51,15 @@ void ElfWriter::write(const std::string& filename, const std::vector<uint8_t>& c
     size_t phdr_size = sizeof(Elf64Phdr);
     size_t ehdr_size = sizeof(Elf64Header);
 
-    // ELF header
     Elf64Header ehdr{};
     memset(ehdr.e_ident, 0, 16);
     ehdr.e_ident[0] = 0x7f; ehdr.e_ident[1] = 'E'; ehdr.e_ident[2] = 'L'; ehdr.e_ident[3] = 'F';
-    ehdr.e_ident[4] = 2;   // 64-bit
-    ehdr.e_ident[5] = 1;   // LSB
-    ehdr.e_ident[6] = 1;   // version
-    ehdr.e_ident[7] = 0;   // OS ABI
-    ehdr.e_type = 2;       // ET_EXEC
-    ehdr.e_machine = 62;   // EM_X86_64
+    ehdr.e_ident[4] = 2;
+    ehdr.e_ident[5] = 1;
+    ehdr.e_ident[6] = 1;
+    ehdr.e_ident[7] = 0;
+    ehdr.e_type = 2;
+    ehdr.e_machine = 62;
     ehdr.e_version = 1;
     ehdr.e_entry = entry_point_;
     ehdr.e_phoff = ehdr_size;
@@ -73,22 +72,18 @@ void ElfWriter::write(const std::string& filename, const std::vector<uint8_t>& c
     ehdr.e_shnum = 0;
     ehdr.e_shstrndx = 0;
 
-    // Program header
     Elf64Phdr phdr{};
-    phdr.p_type = 1;           // PT_LOAD
-    phdr.p_flags = 7;          // R|W|X
-    phdr.p_offset = 0;         // file offset
-    phdr.p_vaddr = 0x400000;   // virtual address
+    phdr.p_type = 1;
+    phdr.p_flags = 7;
+    phdr.p_offset = 0;
+    phdr.p_vaddr = 0x400000;
     phdr.p_paddr = 0x400000;
     phdr.p_filesz = ehdr_size + phdr_size + code_size;
     phdr.p_memsz = phdr.p_filesz;
     phdr.p_align = 0x1000;
 
-    // Write ELF header
     file.write(reinterpret_cast<const char*>(&ehdr), ehdr_size);
-    // Write program header
     file.write(reinterpret_cast<const char*>(&phdr), phdr_size);
-    // Write code
     file.write(reinterpret_cast<const char*>(code.data()), code_size);
     file.close();
 }
@@ -102,30 +97,31 @@ size_t CodeGen::alloc_reg() { return next_reg_++; }
 void CodeGen::free_reg(size_t reg) { (void)reg; }
 
 void CodeGen::compile_expr(const Expr* expr) {
-    // Placeholder - expression compilation not yet implemented
     (void)expr;
 }
 
 void CodeGen::compile_stmt(const Stmt* stmt) {
-    if (auto* ps = dynamic_cast<const PrintStmtStmt*>(stmt)) {
+    if (auto* ps = dynamic_cast<const PrintStmt*>(stmt)) {
+        (void)ps;
         emit_syscall_write(1, "Hello, Zrud Code!\n", 18);
-    } else if (auto* rs = dynamic_cast<const ReturnStmtStmt*>(stmt)) {
+    } else if (auto* rs = dynamic_cast<const ReturnStmt*>(stmt)) {
+        (void)rs;
         emit_exit(0);
-    } else if (auto* es = dynamic_cast<const ExpressionStmtStmt*>(stmt)) {
+    } else if (auto* es = dynamic_cast<const ExpressionStmt*>(stmt)) {
         (void)es;
     } else if (auto* vd = dynamic_cast<const VarDeclStmt*>(stmt)) {
         (void)vd;
-    } else if (auto* fs = dynamic_cast<const FunctionStmtStmt*>(stmt)) {
+    } else if (auto* fs = dynamic_cast<const FunctionStmt*>(stmt)) {
         (void)fs;
-    } else if (auto* bs = dynamic_cast<const BlockStmtStmt*>(stmt)) {
-        for (const auto& s : bs->block.statements) {
+    } else if (auto* bs = dynamic_cast<const BlockStmt*>(stmt)) {
+        for (const auto& s : bs->statements) {
             compile_stmt(s.get());
         }
-    } else if (auto* is = dynamic_cast<const IfStmtStmt*>(stmt)) {
+    } else if (auto* is = dynamic_cast<const IfStmt*>(stmt)) {
         (void)is;
-    } else if (auto* ws = dynamic_cast<const WhileStmtStmt*>(stmt)) {
+    } else if (auto* ws = dynamic_cast<const WhileStmt*>(stmt)) {
         (void)ws;
-    } else if (auto* ms = dynamic_cast<const MatchStmtStmt*>(stmt)) {
+    } else if (auto* ms = dynamic_cast<const MatchStmt*>(stmt)) {
         (void)ms;
     }
 }
@@ -153,6 +149,7 @@ void CodeGen::emit_epilogue() {
 }
 
 void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
+    (void)str;
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
     emitter_.emit_byte(0xc0);
@@ -206,7 +203,7 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
 }
 
 void CodeGen::emit_binary(const std::string& filename) {
-    // Already written in generate()
+    (void)filename;
 }
 
 } // namespace zrud
