@@ -1,6 +1,6 @@
 // std/fs.zrud
-// Modul File System untuk Zrud Code
-// Tanpa ketergantungan libc - langsung syscall ke OS
+// File System module for Zrud Code
+// No libc dependency - direct syscall to OS
 
 interface FileSystem {
     fn read(path: string) -> Result<string, i32>;
@@ -49,7 +49,7 @@ impl FileSystem for NativeFileSystem {
         if (written < 0) {
             return Result.Err(written);
         }
-        return Result.Ook(());
+        return Result.Ok(());
     }
 
     fn exists(path: string) -> bool {
@@ -62,7 +62,7 @@ impl FileSystem for NativeFileSystem {
         if (ret < 0) {
             return Result.Err(ret);
         }
-        return Result.Ook(());
+        return Result.Ok(());
     }
 
     fn remove(path: string) -> Result<void, i32> {
@@ -70,7 +70,7 @@ impl FileSystem for NativeFileSystem {
         if (ret < 0) {
             return Result.Err(ret);
         }
-        return Result.Ook(());
+        return Result.Ok(());
     }
 
     fn rename(from: string, to: string) -> Result<void, i32> {
@@ -78,7 +78,7 @@ impl FileSystem for NativeFileSystem {
         if (ret < 0) {
             return Result.Err(ret);
         }
-        return Result.Ook(());
+        return Result.Ok(());
     }
 }
 
@@ -89,21 +89,21 @@ const O_TRUNC: i32 = 512;
 const F_OK: i32 = 0;
 
 fn buf_to_string(buf: *u8, len: i32) -> string {
-    // Konversi buffer byte ke string (simplified)
+    // Convert byte buffer to string (simplified)
     return "";
 }
 
 fn dir_list(path: string) -> Result<array<string>, i32> {
-    // List isi direktori
-    return Result.Ook([]);
+    // List directory contents
+    return Result.Ok([]);
 }
 
 fn file_size(path: string) -> Result<u64, i32> {
-    // Dapatkan ukuran file
-    return Result.Ook(0);
+    // Get file size
+    return Result.Ok(0);
 }
 
 fn file_permissions(path: string) -> Result<u32, i32> {
-    // Dapatkan izin file
-    return Result.Ook(0);
+    // Get file permissions
+    return Result.Ok(0);
 }
