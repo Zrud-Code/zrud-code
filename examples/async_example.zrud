@@ -1,0 +1,28 @@
+// examples/async_example.zrud
+// Contoh async/await dengan Zrud Code
+
+async fn fetch_user(id: i32) -> string {
+    const url: string = "https://api.example.com/users/" + id.to_string();
+    const response: string = await http.get(url);
+    return response;
+}
+
+async fn fetch_posts(user_id: i32) -> string {
+    const url: string = "https://api.example.com/posts?userId=" + user_id.to_string();
+    const response: string = await http.get(url);
+    return response;
+}
+
+async fn main_async() -> void {
+    const user: string = await fetch_user(1);
+    print("User: " + user);
+    
+    const posts: string = await fetch_posts(1);
+    print("Posts: " + posts);
+}
+
+fn main() -> void {
+    print("Memulai async example...");
+    // Event loop akan menjalankan main_async
+    @syscall(SYS_EPOLL_WAIT, 0, null, 0, -1);
+}
