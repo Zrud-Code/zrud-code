@@ -137,6 +137,7 @@ void Lexer::scan_char() {
 }
 
 void Lexer::scan_token() {
+    if (is_at_end()) return;
     char c = advance();
     switch (c) {
         case '(': add_token(TokenType::LEFT_PAREN); break;

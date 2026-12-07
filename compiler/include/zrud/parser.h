@@ -129,9 +129,8 @@ struct MatchArm {
 };
 
 struct MatchStmt : Stmt {
-    ExprPtr expr;
     std::vector<MatchArm> arms;
-    MatchStmt(ExprPtr e, std::vector<MatchArm> a) : expr(std::move(e)), arms(std::move(a)) {}
+    MatchStmt(std::vector<MatchArm> a) : arms(std::move(a)) {}
 };
 
 // ============ Parser ============
@@ -164,12 +163,12 @@ private:
     StmtPtr parse_if_stmt();
     StmtPtr parse_while_stmt();
     StmtPtr parse_return_stmt();
+    StmtPtr parse_match_stmt();
     StmtPtr parse_block();
 
     // Expressions
     ExprPtr parse_expression();
     ExprPtr parse_assignment();
-    ExprPtr parse_match();
     ExprPtr parse_or();
     ExprPtr parse_and();
     ExprPtr parse_equality();

@@ -55,7 +55,7 @@ StmtPtr Parser::parse_declaration() {
     try {
         if (match({TokenType::FN})) return parse_function();
         if (match({TokenType::LET, TokenType::CONST})) return parse_var_decl();
-        return parse_expr_stmt();
+        return parse_statement();
     } catch (std::runtime_error&) {
         synchronize();
         return nullptr;
@@ -168,7 +168,22 @@ StmtPtr Parser::parse_statement() {
     if (match({TokenType::WHILE})) return parse_while_stmt();
     if (match({TokenType::RETURN})) return parse_return_stmt();
     if (match({TokenType::LEFT_BRACE})) return parse_block();
+    if (match({TokenType::MATCH})) return parse_match_stmt();
     return parse_expr_stmt();
+}
+
+StmtPtr Parser::parse_match_stmt() {
+    consume(TokenType::LEFT_BRACE, "Expect '{' after match.");
+    std::vector<MatchArm> arms;
+    while (!check(TokenType::RIGHT_BRACE) && !is_at_end()) {
+        ExprPtr pattern = parse_expression();
+        consume(TokenType::FAT_ARROW, "Expect '=>' in match arm.");
+        ExprPtr body = parse_expression();
+        arms.push_back(MatchArm{std::move(pattern), std::move(body)});
+        if (!match({TokenType::COMMA})) break;
+    }
+    consume(TokenType::RIGHT_BRACE, "Expect '}' after match arms.");
+    return std::make_unique<MatchStmt>(MatchStmt{std::move(arms)});
 }
 
 ExprPtr Parser::parse_expression() {
@@ -176,7 +191,7 @@ ExprPtr Parser::parse_expression() {
 }
 
 ExprPtr Parser::parse_assignment() {
-    ExprPtr expr = parse_match();
+    ExprPtr expr = parse_or();
 
     if (match({TokenType::EQUAL})) {
         Token equals = previous();
@@ -186,26 +201,6 @@ ExprPtr Parser::parse_assignment() {
             return std::make_unique<AssignExpr>(AssignExpr{var->name, std::move(value)});
         }
         throw std::runtime_error("Invalid assignment target.");
-    }
-
-    return expr;
-}
-
-ExprPtr Parser::parse_match() {
-    ExprPtr expr = parse_or();
-
-    if (match({TokenType::MATCH})) {
-        std::vector<MatchArm> arms;
-        consume(TokenType::LEFT_BRACE, "Expect '{' after match.");
-        while (!check(TokenType::RIGHT_BRACE) && !is_at_end()) {
-            ExprPtr pattern = parse_expression();
-            consume(TokenType::FAT_ARROW, "Expect '=>' in match arm.");
-            ExprPtr body = parse_expression();
-            arms.push_back(MatchArm{std::move(pattern), std::move(body)});
-            if (!match({TokenType::COMMA})) break;
-        }
-        consume(TokenType::RIGHT_BRACE, "Expect '}' after match arms.");
-        return std::make_unique<MatchStmt>(MatchStmt{std::move(expr), std::move(arms)});
     }
 
     return expr;

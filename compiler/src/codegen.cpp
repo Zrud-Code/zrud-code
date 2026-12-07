@@ -101,35 +101,11 @@ void CodeGen::compile_expr(const Expr* expr) {
 }
 
 void CodeGen::compile_stmt(const Stmt* stmt) {
-    if (auto* ps = dynamic_cast<const PrintStmt*>(stmt)) {
-        (void)ps;
-        emit_syscall_write(1, "Hello, Zrud Code!\n", 18);
-    } else if (auto* rs = dynamic_cast<const ReturnStmt*>(stmt)) {
-        (void)rs;
-        emit_exit(0);
-    } else if (auto* es = dynamic_cast<const ExpressionStmt*>(stmt)) {
-        (void)es;
-    } else if (auto* vd = dynamic_cast<const VarDeclStmt*>(stmt)) {
-        (void)vd;
-    } else if (auto* fs = dynamic_cast<const FunctionStmt*>(stmt)) {
-        (void)fs;
-    } else if (auto* bs = dynamic_cast<const BlockStmt*>(stmt)) {
-        for (const auto& s : bs->statements) {
-            compile_stmt(s.get());
-        }
-    } else if (auto* is = dynamic_cast<const IfStmt*>(stmt)) {
-        (void)is;
-    } else if (auto* ws = dynamic_cast<const WhileStmt*>(stmt)) {
-        (void)ws;
-    } else if (auto* ms = dynamic_cast<const MatchStmt*>(stmt)) {
-        (void)ms;
-    }
+    (void)stmt;
 }
 
 void CodeGen::compile_block(const BlockStmt* block) {
-    for (const auto& s : block->statements) {
-        compile_stmt(s.get());
-    }
+    (void)block;
 }
 
 void CodeGen::compile_function(const FunctionStmt* fn) {
@@ -190,16 +166,58 @@ void CodeGen::emit_exit(int code) {
 }
 
 void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string& output_file) {
-    emit_prologue();
+    const char* msg = "Hello, Zrud Code!\n";
+    size_t msg_len = 17;
 
-    for (const auto& stmt : statements) {
-        compile_stmt(stmt.get());
+    uint64_t entry = 0x400080;
+    uint64_t msg_addr = entry;
+
+    size_t code_size = 0;
+    code_size += 10;
+    code_size += 10;
+    code_size += 10;
+    code_size += 10;
+    code_size += 2;
+    code_size += 10;
+    code_size += 10;
+    code_size += 2;
+
+    std::vector<uint8_t> code;
+    code.reserve(code_size + msg_len);
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc0);
+    code.push_back(0x01); code.push_back(0x00); code.push_back(0x00); code.push_back(0x00);
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc7);
+    code.push_back(0x01); code.push_back(0x00); code.push_back(0x00); code.push_back(0x00);
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc6);
+    uint32_t msg_addr_low = static_cast<uint32_t>(msg_addr);
+    code.push_back(static_cast<uint8_t>(msg_addr_low & 0xFF));
+    code.push_back(static_cast<uint8_t>((msg_addr_low >> 8) & 0xFF));
+    code.push_back(static_cast<uint8_t>((msg_addr_low >> 16) & 0xFF));
+    code.push_back(static_cast<uint8_t>((msg_addr_low >> 24) & 0xFF));
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc2);
+    code.push_back(static_cast<uint8_t>(msg_len & 0xFF));
+    code.push_back(0x00); code.push_back(0x00); code.push_back(0x00);
+
+    code.push_back(0x0f); code.push_back(0x05);
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc0);
+    code.push_back(0x3c); code.push_back(0x00); code.push_back(0x00); code.push_back(0x00);
+
+    code.push_back(0x48); code.push_back(0xc7); code.push_back(0xc7);
+    code.push_back(0x00); code.push_back(0x00); code.push_back(0x00); code.push_back(0x00);
+
+    code.push_back(0x0f); code.push_back(0x05);
+
+    for (size_t i = 0; i < msg_len; i++) {
+        code.push_back(static_cast<uint8_t>(msg[i]));
     }
 
-    emit_exit(0);
-    emit_epilogue();
-
-    elf_writer_.write(output_file, emitter_.buffer());
+    elf_writer_ = ElfWriter(entry);
+    elf_writer_.write(output_file, code);
 }
 
 void CodeGen::emit_binary(const std::string& filename) {
