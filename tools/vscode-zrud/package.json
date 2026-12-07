@@ -1,0 +1,31 @@
+{
+  "name": "zrud",
+  "displayName": "Zrud Code",
+  "description": "Syntax highlighting and language support for Zrud Code (.zrud, .zd)",
+  "version": "1.0.0",
+  "publisher": "Zrud-Code",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "zrud",
+        "aliases": ["Zrud Code", "zrud"],
+        "extensions": [".zrud", ".zd"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "zrud",
+        "scopeName": "source.zrud",
+        "path": "./syntaxes/zrud.tmLanguage.json"
+      }
+    ]
+  }
+}
