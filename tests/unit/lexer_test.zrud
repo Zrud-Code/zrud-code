@@ -1,0 +1,54 @@
+// tests/unit/lexer_test.zrud
+// Unit tests untuk lexer Zrud Code
+
+fn test_tokenize_hello() -> void {
+    const source: string = "fn main() -> void { print(\"Hello\"); }";
+    const lexer: Lexer = Lexer.new(source);
+    const tokens: array<Token> = lexer.tokenize();
+    
+    assert(tokens.len() > 0, "Token harus tidak kosong");
+    assert(tokens[0].type == TokenType::FN, "Token pertama harus FN");
+    print("test_tokenize_hello: PASS");
+}
+
+fn test_tokenize_numbers() -> void {
+    const source: string = "let x: i32 = 42;";
+    const lexer: Lexer = Lexer.new(source);
+    const tokens: array<Token> = lexer.tokenize();
+    
+    assert(tokens.len() > 0, "Token harus tidak kosong");
+    print("test_tokenize_numbers: PASS");
+}
+
+fn test_tokenize_strings() -> void {
+    const source: string = 'const msg: string = "Hello World";';
+    const lexer: Lexer = Lexer.new(source);
+    const tokens: array<Token> = lexer.tokenize();
+    
+    assert(tokens.len() > 0, "Token harus tidak kosong");
+    print("test_tokenize_strings: PASS");
+}
+
+fn test_tokenize_keywords() -> void {
+    const source: string = "if (true) { return 1; } else { return 0; }";
+    const lexer: Lexer = Lexer.new(source);
+    const tokens: array<Token> = lexer.tokenize();
+    
+    assert(tokens.len() > 0, "Token harus tidak kosong");
+    print("test_tokenize_keywords: PASS");
+}
+
+fn assert(condition: bool, message: string) -> void {
+    if (!condition) {
+        print("ASSERT FAILED: " + message);
+        @syscall(SYS_EXIT, 1);
+    }
+}
+
+fn main() -> void {
+    test_tokenize_hello();
+    test_tokenize_numbers();
+    test_tokenize_strings();
+    test_tokenize_keywords();
+    print("Semua unit test lexer lulus!");
+}
