@@ -1,13 +1,13 @@
 // tests/unit/lexer_test.zrud
-// Unit tests untuk lexer Zrud Code
+// Unit tests for Zrud Code lexer
 
 fn test_tokenize_hello() -> void {
     const source: string = "fn main() -> void { print(\"Hello\"); }";
     const lexer: Lexer = Lexer.new(source);
     const tokens: array<Token> = lexer.tokenize();
     
-    assert(tokens.len() > 0, "Token harus tidak kosong");
-    assert(tokens[0].type == TokenType::FN, "Token pertama harus FN");
+    assert(tokens.len() > 0, "Token must not be empty");
+    assert(tokens[0].type == TokenType::FN, "First token must be FN");
     print("test_tokenize_hello: PASS");
 }
 
@@ -16,7 +16,7 @@ fn test_tokenize_numbers() -> void {
     const lexer: Lexer = Lexer.new(source);
     const tokens: array<Token> = lexer.tokenize();
     
-    assert(tokens.len() > 0, "Token harus tidak kosong");
+    assert(tokens.len() > 0, "Token must not be empty");
     print("test_tokenize_numbers: PASS");
 }
 
@@ -25,7 +25,7 @@ fn test_tokenize_strings() -> void {
     const lexer: Lexer = Lexer.new(source);
     const tokens: array<Token> = lexer.tokenize();
     
-    assert(tokens.len() > 0, "Token harus tidak kosong");
+    assert(tokens.len() > 0, "Token must not be empty");
     print("test_tokenize_strings: PASS");
 }
 
@@ -34,7 +34,7 @@ fn test_tokenize_keywords() -> void {
     const lexer: Lexer = Lexer.new(source);
     const tokens: array<Token> = lexer.tokenize();
     
-    assert(tokens.len() > 0, "Token harus tidak kosong");
+    assert(tokens.len() > 0, "Token must not be empty");
     print("test_tokenize_keywords: PASS");
 }
 
@@ -50,5 +50,5 @@ fn main() -> void {
     test_tokenize_numbers();
     test_tokenize_strings();
     test_tokenize_keywords();
-    print("Semua unit test lexer lulus!");
+    print("All lexer unit tests passed!");
 }
