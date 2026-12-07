@@ -1,199 +1,207 @@
-# Spesifikasi Bahasa Zrud Code
+# Zrud Code Language Specification
 
-Versi: 1.0.0  
-Tanggal: 2026-12-07  
-Status: Draft (Fase 1 - Seed Compiler)
+Version: 1.0.0  
+Date: 2026-12-07  
+Status: Draft (Phase 1 - Seed Compiler)
 
 ---
 
-## 1. Identitas
+## 1. Identity
 
-| Properti | Nilai |
+| Property | Value |
 |----------|-------|
-| Nama Bahasa | Zrud Code |
-| Ekstensi Utama | `.zrud` |
-| Ekstensi Alias | `.zd` |
+| Language Name | Zrud Code |
+| Main Extension | `.zrud` |
+| Alias Extension | `.zd` |
 | Target | Native binary (x86_64, ARM64, WASM) |
-| Format Objek | ELF (Linux), PE (Windows), Mach-O (macOS) |
-| Ketergantungan | 0 (zero-dependency setelah bootstrapping) |
-| Garbage Collector | Tidak ada |
-| Manajemen Memori | Deterministik (seperti Zig) |
+| Object Format | ELF (Linux), PE (Windows), Mach-O (macOS) |
+| Dependencies | 0 (zero-dependency after bootstrapping) |
+| Garbage Collector | None |
+| Memory Management | Deterministic (like Zig) |
 
 ---
 
-## 2. Sintaks (Hybrid JavaScript + Rust + Python)
+## 2. Syntax (Hybrid JavaScript + Rust + Python)
 
-### 2.1 Kata Kunci Wajib
+### 2.1 Required Keywords
 
 `let`, `const`, `fn`, `return`, `if`, `else`, `while`, `for`, `match`, `impl`, `interface`, `async`, `await`, `true`, `false`, `void`, `mut`, `pub`, `priv`, `use`, `mod`, `struct`, `enum`, `trait`, `where`, `move`, `unsafe`, `static`, `sizeof`, `typeof`, `syscall`, `emit_bytes`, `break`, `continue`, `in`, `as`
 
-### 2.2 Deklarasi Variabel
+### 2.2 Variable Declaration
 
 ```zrud
-let x: i32 = 10;        // mutable
-const y: i32 = 20;      // immutable
-let mut z: f64 = 3.14;  // mutable explicit
+let x: i32 = 42;
+const name: string = "Zrud";
+let mut counter: i32 = 0;
 ```
 
-### 2.3 Fungsi
+### 2.3 Function Declaration
 
 ```zrud
-fn nama(param: i32, param2: string) -> i32 {
-    return param + 1;
+fn add(a: i32, b: i32) -> i32 {
+    return a + b;
 }
 
-async fn fetch(url: string) -> string {
-    const data: string = await http.get(url);
-    return data;
+async fn fetch_data(url: string) -> string {
+    // async/await support
 }
 ```
 
 ### 2.4 Match Expression
 
 ```zrud
-match nilai {
-    1 => "satu",
-    2 => "dua",
-    _   => "lainnya"
-};
+fn classify(x: i32) -> string {
+    match x {
+        0 => "zero",
+        1 => "one",
+        _ => "other",
+    }
+}
 ```
 
-### 2.5 Interface + Impl
+### 2.5 Impl and Interface
 
 ```zrud
 interface Drawable {
     fn draw() -> void;
 }
 
+struct Circle {
+    radius: f64;
+}
+
 impl Drawable for Circle {
     fn draw() -> void {
-        print("Drawing circle");
+        // implementation
     }
 }
 ```
 
-### 2.6 Low-Level System (Tanpa C/ASM)
+### 2.6 Low-Level System (No C/ASM)
 
 ```zrud
-fn write_stdout(data: *u8, len: u64) -> void {
-    @syscall(SYS_WRITE, 1, data, len);
-}
-
-fn main() -> void {
-    const msg: *u8 = "Hello from Zrud\n";
-    @emit_bytes(msg, 16);
-}
+@syscall(SYS_WRITE, 1, buffer, length);
+@emit_bytes(0x48, 0x89, 0xe5);
 ```
 
 ---
 
-## 3. Sistem Tipe (Strict Static Typing)
+## 3. Type System (Strict Static Typing)
 
-### 3.1 Tipe Primitif
+### 3.1 Built-in Types
 
-| Tipe | Ukuran | Deskripsi |
-|------|--------|-----------|
-| `i8` | 8 bit | Signed integer |
-| `i16` | 16 bit | Signed integer |
-| `i32` | 32 bit | Signed integer |
-| `i64` | 64 bit | Signed integer |
-| `u8` | 8 bit | Unsigned integer |
-| `u16` | 16 bit | Unsigned integer |
-| `u32` | 32 bit | Unsigned integer |
-| `u64` | 64 bit | Unsigned integer |
-| `f32` | 32 bit | Floating point |
-| `f64` | 64 bit | Floating point |
-| `bool` | 1 bit | Boolean |
-| `char` | 8 bit | Karakter |
-| `str` | variabel | String (UTF-8) |
-| `*u8` | pointer | Pointer mentah ke u8 |
-| `*void` | pointer | Pointer mentah |
+| Type | Description |
+|------|-------------|
+| `i8`, `i16`, `i32`, `i64` | Signed integers |
+| `u8`, `u16`, `u32`, `u64` | Unsigned integers |
+| `f32`, `f64` | Floating point |
+| `bool` | Boolean |
+| `char` | Character |
+| `string` | UTF-8 string |
+| `*T` | Raw pointer to T |
+| `*void` | Raw untyped pointer |
 
-### 3.2 Tipe Komposit
+### 3.2 Composite Types
 
-- `Array<T, N>` — Array dengan ukuran tetap
+- `Array<T, N>` — Fixed-size array
 - `Tuple<T1, T2, ...>` — Tuple
-- `Optional<T>` atau `T?` — Nilable type
+- `Optional<T>` or `T?` — Nilable type
 - `Result<T, E>` — Error handling
-- `Generics<T>` — Generic type
 
-### 3.3 Aturan Typing
+### 3.3 Rules
 
-- Tidak ada implicit type coercion
-- Local type inference pada `let` dan `const`
-- Wajib anotasi tipe eksplisit pada parameter `fn`, return type, dan properti `interface`
+- No implicit type coercion
+- Local type inference on `let` and `const`
+- Explicit type annotation required on `fn` parameters, return types, and `interface` properties
 
 ---
 
-## 4. Format Biner (ELF64)
+## 4. Binary Format
 
-Zrud Code menghasilkan file executable ELF64 secara langsung tanpa linker eksternal.
+Zrud Code generates ELF64 executable files directly without an external linker.
+
+### 4.1 ELF Header Structure
 
 ```
 ELF Header (64 bytes)
-  ├── e_ident: Magic, class=64bit, data=LSB, version, OS ABI
+  ├── e_ident: magic, class=64bit, data=LSB, version, OS ABI
   ├── e_type: ET_EXEC
   ├── e_machine: EM_X86_64
-  ├── e_entry: Entry point address
-  ├── e_phoff: Program header offset
-  └── e_shoff: Section header offset (0 jika tidak ada)
+  ├── e_entry: entry point address
+  ├── e_phoff: program header offset
+  └── e_shoff: section header offset
 
 Program Header (PT_LOAD)
   ├── p_type: PT_LOAD
-  ├── p_flags: PF_R | PF_X (read + execute)
-  ├── p_offset: File offset
-  ├── p_vaddr: Virtual address
+  ├── p_offset: file offset
+  ├── p_vaddr: virtual address
   ├── p_filesz / p_memsz
+  ├── p_flags: R | X (read + execute)
   └── p_align: 0x1000
 ```
 
----
+### 4.2 x86_64 Machine Code Encoding
 
-## 5. Target Arsitektur
-
-| Target | Triple | Status |
-|--------|--------|--------|
-| x86_64 Linux | `x86_64-linux` | ✅ Fase 1 |
-| x86_64 Windows | `x86_64-windows` | 📋 Fase 3 |
-| aarch64 macOS | `aarch64-macos` | 📋 Fase 3 |
-| wasm32 | `wasm32-unknown-unknown` | 📋 Fase 6 |
+| Zrud Operation | x86_64 Bytes (example) | Description |
+|---------------|----------------------|-------------|
+| `mov rax, imm64` | `48 B8 <8-byte imm>` | Load immediate |
+| `add rax, rbx` | `48 01 C3` | Register-to-register |
+| `syscall` | `0F 05` | System call (Linux) |
+| `ret` | `C3` | Return from function |
 
 ---
 
-## 6. Standard Library (std)
+## 5. Standard Library (std)
 
-| Modul | Deskripsi | Status |
-|-------|-----------|--------|
-| `std::io` | Input/Output | 📋 Fase 4 |
-| `std::fs` | File System | 📋 Fase 4 |
-| `std::net` | Async HTTP/TCP | 📋 Fase 4 |
-| `std::mem` | Custom Allocator | 📋 Fase 4 |
-| `std::sync` | Synchronization | 📋 Fase 4 |
-| `std::wasm` | WASM Interop | 📋 Fase 6 |
-
----
-
-## 7. Tooling (Zrud CLI)
-
-| Perintah | Deskripsi | Status |
-|----------|-----------|--------|
-| `zrud init` | Inisialisasi proyek baru | 📋 Fase 3 |
-| `zrud run` | Jalankan program `.zrud` | 📋 Fase 3 |
-| `zrud build` | Build ke native binary | 📋 Fase 3 |
-| `zrud test` | Jalankan test suite | 📋 Fase 3 |
-| `zrud fmt` | Auto-formatter | 📋 Fase 3 |
-| `zrud doc` | Generator dokumentasi | 📋 Fase 3 |
+| Module | Description | Phase |
+|--------|-------------|-------|
+| `std::io` | Input/Output | 4 |
+| `std::fs` | File System | 4 |
+| `std::net` | Async HTTP/TCP | 4 |
+| `std::mem` | Custom Allocator | 4 |
+| `std::sync` | Synchronization | 4 |
+| `std::wasm` | WASM Interop | 6 |
 
 ---
 
-## 8. Self-Hosting Roadmap
+## 6. CLI Tool (`zrud`)
 
-| Fase | Deskripsi | Status |
-|------|-----------|--------|
-| **Fase 1** | `zrudc-stage0` — C++ seed compiler, subset inti `.zrud` → ELF | ✅ Selesai |
-| **Fase 2** | `zrudc-selfhost` — 100% `.zrud`/`.zd`, self-compiling | 🚧 Dalam pengembangan |
-| **Fase 3** | Hapus semua kode C/C++/ASM, compiler mandiri penuh | 📋 Terjadwal |
+| Command | Description | Phase |
+|---------|-------------|-------|
+| `zrud init` | Initialize new project | 3 |
+| `zrud run` | Run `.zrud` program | 3 |
+| `zrud build` | Build to native binary | 3 |
+| `zrud test` | Run test suite | 3 |
+| `zrud fmt` | Auto-formatter | 3 |
+| `zrud doc` | Documentation generator | 3 |
 
 ---
 
-© 2026 Zrud Code Organization
+## 7. Development Roadmap
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| **Phase 1** | `zrudc-stage0` — C++ seed compiler, core `.zrud` subset → ELF | ✅ Done |
+| **Phase 2** | `zrudc-selfhost` — 100% `.zrud`/`.zd`, self-compiling | 🚧 In Development |
+| **Phase 3** | Remove all C/C++/ASM code, fully independent compiler | 📋 Scheduled |
+| **Phase 4** | Standard library modules | 📋 Scheduled |
+| **Phase 5** | `zrud` CLI tool | 📋 Scheduled |
+| **Phase 6** | WebAssembly target (`wasm32`) | 📋 Scheduled |
+
+---
+
+## 8. Example: Complete Program
+
+```zrud
+fn fib(n: i32) -> i32 {
+    if n <= 1 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() -> void {
+    const result: i32 = fib(40);
+    print(result);
+}
+```
