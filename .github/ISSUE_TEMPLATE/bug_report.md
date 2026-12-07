@@ -1,38 +1,45 @@
 ---
 name: Bug Report
-about: Laporkan bug pada compiler atau standard library Zrud Code
+about: Report a bug on Zrud Code compiler or standard library
 title: "[BUG] "
 labels: ["bug", "triage"]
 assignees: ""
 ---
 
-## Deskripsi Bug
-Jelaskan secara jelas dan ringkas apa yang terjadi.
+## Bug Description
 
-## Langkah untuk Mereproduksi
-1. Buat file `test.zrud` dengan isi:
+Describe clearly and concisely what happens.
+
+## Steps to Reproduce
+
+1. Create a file `test.zrud` with content:
    ```zrud
    fn main() -> void {
        print("test");
    }
    ```
-2. Jalankan: `zrudc test.zrud -o test_bin`
-3. Jalankan: `./test_bin`
-4. Lihat error
+2. Run: `zrudc test.zrud -o test_bin`
+3. Run: `./test_bin`
+4. See error
 
-## Perilaku yang Diharapkan
-Jelaskan apa yang seharusnya terjadi.
+## Expected Behavior
 
-## Perilaku yang Sebenarnya
-Jelaskan apa yang sebenarnya terjadi, sertakan pesan error lengkap.
+Describe what should happen.
 
-## Lingkungan
-- OS: [mis. Ubuntu 22.04, Windows 11, macOS Sonoma]
-- Versi Zrud Code: [mis. v1.0.0]
-- Cara instalasi: [mis. build dari sumber, binary release]
+## Actual Behavior
 
-## Contoh Kode Minimal
-Sertakan kode `.zrud` minimal yang memicu bug.
+Describe what actually happens, including full error message.
 
-## Konteks Tambahan
-Tambahkan konteks lain yang relevan.
+## Environment
+
+- OS: [e.g. Ubuntu 22.04, Windows 11, macOS Sonoma]
+- Zrud Code Version: [e.g. v1.0.0]
+- Installation method: [e.g. build from source, binary release]
+
+## Minimal Code Example
+
+Include minimal `.zrud` code that triggers the bug.
+
+## Additional Context
+
+Add any other relevant context.
