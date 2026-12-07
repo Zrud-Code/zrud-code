@@ -1,0 +1,136 @@
+// std/mem.zrud
+// Custom Memory Allocator untuk Zrud Code
+// Seperti Zig - tanpa Garbage Collector, manajemen memori deterministik
+
+interface Allocator {
+    fn alloc(size: u64, align: u64) -> *u8;
+    fn free(ptr: *u8, size: u64) -> void;
+    fn realloc(ptr: *u8, old_size: u64, new_size: u64, align: u64) -> *u8;
+}
+
+struct GPA {
+    // General Purpose Allocator
+    allocated: u64;
+    total: u64;
+}
+
+impl Allocator for GPA {
+    fn alloc(size: u64, align: u64) -> *u8 {
+        const ptr: *u8 = @syscall(SYS_BRK, 0);
+        @syscall(SYS_BRK, ptr + size);
+        this.allocated = this.allocated + size;
+        return ptr;
+    }
+
+    fn free(ptr: *u8, size: u64) -> void {
+        // GPA tidak free secara individual (arena-style)
+        // Gunakan reset() untuk membersihkan semua
+        (void)ptr; (void)size;
+    }
+
+    fn realloc(ptr: *u8, old_size: u64, new_size: u64, align: u64) -> *u8 {
+        const new_ptr: *u8 = this.alloc(new_size, align);
+        // Copy data dari ptr ke new_ptr
+        // Simplified: just return new_ptr
+        return new_ptr;
+    }
+}
+
+impl GPA {
+    fn reset() -> void {
+        this.allocated = 0;
+    }
+
+    fn total_allocated() -> u64 {
+        return this.allocated;
+    }
+}
+
+struct ArenaAllocator {
+    buffer: *u8;
+    offset: u64;
+    capacity: u64;
+}
+
+impl Allocator for ArenaAllocator {
+    fn alloc(size: u64, align: u64) -> *u8 {
+        // Align offset
+        let aligned_offset: u64 = (this.offset + align - 1) & !(align - 1);
+        if (aligned_offset + size > this.capacity) {
+            return null as *u8; // Out of memory
+        }
+        const ptr: *u8 = this.buffer + aligned_offset;
+        this.offset = aligned_offset + size;
+        return ptr;
+    }
+
+    fn free(ptr: *u8, size: u64) -> void {
+        // ArenaAllocator tidak free secara individual
+        (void)ptr; (void)size;
+    }
+
+    fn realloc(ptr: *u8, old_size: u64, new_size: u64, align: u64) -> *u8 {
+        const new_ptr: *u8 = this.alloc(new_size, align);
+        return new_ptr;
+    }
+}
+
+impl ArenaAllocator {
+    fn init(buffer: *u8, capacity: u64) -> ArenaAllocator {
+        return ArenaAllocator{
+            buffer: buffer,
+            offset: 0,
+            capacity: capacity
+        };
+    }
+
+    fn reset() -> void {
+        this.offset = 0;
+    }
+}
+
+struct HeapAllocator;
+
+impl Allocator for HeapAllocator {
+    fn alloc(size: u64, align: u64) -> *u8 {
+        return @syscall(SYS_BRK, 0) as *u8; // Simplified
+    }
+
+    fn free(ptr: *u8, size: u64) -> void {
+        // Tidak ada free otomatis - programmer bertanggung jawab
+        (void)ptr; (void)size;
+    }
+
+    fn realloc(ptr: *u8, old_size: u64, new_size: u64, align: u64) -> *u8 {
+        const new_ptr: *u8 = this.alloc(new_size, align);
+        return new_ptr;
+    }
+}
+
+// Global allocator instance
+const global_allocator: GPA = GPA{ allocated: 0, total: 0 };
+
+fn alloc(size: u64) -> *u8 {
+    return global_allocator.alloc(size, 8);
+}
+
+fn free(ptr: *u8, size: u64) -> void {
+    global_allocator.free(ptr, size);
+}
+
+fn alloc_zeroed(size: u64) -> *u8 {
+    const ptr: *u8 = alloc(size);
+    // Zero out memory
+    // Simplified: just return ptr
+    return ptr;
+}
+
+fn sizeof<T>() -> u64 {
+    // Return size of type T at compile time
+    return 0; // Simplified
+}
+
+fn align_of<T>() -> u64 {
+    // Return alignment of type T at compile time
+    return 8; // Simplified
+}
