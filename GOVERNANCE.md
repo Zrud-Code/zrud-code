@@ -1,36 +1,37 @@
-# Tata Kelola Zrud Code
+# Zrud Code Governance
 
-## Struktur Keputusan
+## Decision Structure
 
-Keputusan teknis untuk Zrud Code diambil melalui proses **RFC (Request for Comments)**, terinspirasi dari Rust dan React.
+Technical decisions for Zrud Code are made through an **RFC (Request for Comments)** process, inspired by Rust and React.
 
-### Alur RFC
+### RFC Flow
 
-1. **Proposal**: Kontributor buat issue dengan label `rfc` di `rfcs/`
-2. **Diskusi**: Komunitas mendiskusikan proposal selama minimal 14 hari
-3. **Vote**: Tim inti melakukan voting (majority vote, 2/3 untuk perubahan besar)
-4. **Implementasi**: Jika disetujui, fitur diimplementasikan dan di-merge
-5. **Stabilisasi**: Fitur ditandai sebagai stable setelah digunakan dalam produksi minimal 3 bulan
+1. **Proposal**: Contributor creates an issue with label `rfc` in `rfcs/`
+2. **Discussion**: Community discusses the proposal for at least 14 days
+3. **Vote**: Core team votes (majority vote, 2/3 for major changes)
+4. **Implementation**: If approved, the feature is implemented and merged
+5. **Stabilization**: Feature is marked as stable after being used in production for at least 3 months
 
-### Tim Inti
+### Core Team
 
-| Peran | Tanggung Jawab |
-|-------|---------------|
-| BDFL (Benevolent Dictator For Life) | Keputusan akhir pada persaingan |
-| Compiler Lead | Arsitektur compiler dan codegen |
+| Role | Responsibility |
+|------|---------------|
+| BDFL (Benevolent Dictator For Life) | Final decision on disputes |
+| Compiler Lead | Compiler architecture and codegen |
 | Stdlib Lead | Standard library design |
-| DX Lead | CLI, LSP, dan developer experience |
-| Security Lead | Keamanan compiler dan memory safety |
+| Tooling Lead | CLI, LSP, formatter, VS Code extension |
+| Docs Lead | Documentation and book |
 
-### Versi Bahasa
+### RFC Directory
 
-Zrud Code mengikuti [Semantic Versioning](https://semver.org) (SemVer):
-- **Major**: Perubahan breaking (sintaks, API)
-- **Minor**: Fitur baru (backward compatible)
-- **Patch**: Perbaikan bug (backward compatible)
+RFC proposals are stored in the `rfcs/` directory. Each RFC should include:
 
----
+- Title and abstract
+- Motivation and problem statement
+- Detailed design
+- Drawbacks and alternatives
+- Unresolved questions
 
-## 📄 Lisensi
+## License
 
-Distribusi di bawah [MIT License](LICENSE).
+MIT License. See [LICENSE](LICENSE) for details.
