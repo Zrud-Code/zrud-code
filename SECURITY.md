@@ -1,39 +1,40 @@
-# Kebijakan Keamanan Zrud Code
+# Zrud Code Security Policy
 
-## Versi yang Didukung
+## Supported Versions
 
-| Versi | Status | Dukungan Keamanan |
-|-------|--------|-------------------|
-| 1.0.x | ✅ Stabil | Aktif |
-| < 1.0 | ❌ Tidak didukung | Tidak ada |
+| Version | Status | Security Support |
+|---------|--------|------------------|
+| 1.0.x | ✅ Stable | Active |
+| < 1.0 | ❌ Not supported | None |
 
-## Melaporkan Kerentanan
+## Reporting a Vulnerability
 
-Jika Anda menemukan kerentanan keamanan pada compiler Zrud Code, standard library, atau tooling, silakan laporkan melalui:
+If you find a security vulnerability in the Zrud Code compiler, standard library, or tooling, please report it through:
 
-1. **Email**: security@zrud-code.org (jika tersedia)
-2. **GitHub Security Advisories**: Buat draft security advisory di repository ini
-3. **Jangan** buat issue publik untuk kerentanan keamanan
+1. **Email**: security@zrud-code.org (if available)
+2. **GitHub Security Advisories**: Create a draft security advisory in this repository
+3. **Do NOT** create a public issue for security vulnerabilities
 
-## Proses Penanganan
+## Handling Process
 
-1. Laporan akan ditanggapi dalam **48 jam**
-2. Tim keamanan akan menilai kerentanan dalam **7 hari**
-3. Patch akan dikembangkan dan diuji dalam **14 hari**
-4. Rilis patch akan dilakukan segera setelah verifikasi
+1. Reports will be responded to within **48 hours**
+2. The security team will investigate and confirm the vulnerability
+3. A fix will be developed and tested
+4. A security advisory will be published with CVE assignment (if applicable)
+5. The fix will be released in a patch version
 
-## Memory Safety
+## Disclosure Policy
 
-Zrud Code dirancang untuk memory safety tanpa Garbage Collector:
-- Tidak ada implicit type coercion
-- Pointer mentah (`*u8`, `*void`) hanya dalam blok `unsafe`
-- Manajemen memori deterministik seperti Zig
-- Tipe `Result<T, E>` untuk penanganan error yang eksplisit
+We follow coordinated disclosure. Vulnerabilities will not be publicly disclosed until a fix is available and users have had reasonable time to update.
 
-## Vulnerability Disclosure
+## Scope
 
-Kami mengikuti [ISO 29147](https://www.iso.org/standard/75290.html) untuk vulnerability disclosure.
+This security policy covers:
+- Zrud Code compiler (`zrudc`)
+- Standard library (`std/`)
+- Tooling (`zrud-lsp`, `zrud-fmt`, VS Code extension)
+- CI/CD pipelines
 
----
+## License
 
-© 2026 Zrud Code Organization
+MIT License. See [LICENSE](LICENSE) for details.
