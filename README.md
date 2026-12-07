@@ -20,7 +20,7 @@ Zrud Code is designed to be a **fully self-hosting systems programming language*
 | **Typing** | Strict static (TypeScript-style) | Strict static | Weak static | Strict static |
 | **Compilation** | Native binary (ELF/PE/Mach-O) | Native binary (LLVM) | Native binary | Native binary |
 | **Garbage Collector** | None | None | None | None |
-| **Self-hosting** | Phase 2 | No (uses Rust) | N/A | No (uses C++) |
+| **Self-hosting** | Phase 2 | yes | N/A | No yes |
 | **Native syscall** | `@syscall()` | `libc` / `std::os` | `libc` | `std.os` |
 | **Raw byte emit** | `@emit_bytes()` | No | No | No |
 
