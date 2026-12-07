@@ -1,14 +1,14 @@
 // examples/web_server.zrud
-// Contoh web server async dengan Zrud Code
-// Menggunakan std::net untuk HTTP server native
+// Async web server example with Zrud Code
+// Using std::net for native HTTP server
 
 use std::net::http::HttpClient;
 use std::net::http::NativeHttpClient;
 
 async fn handle_request(path: string) -> string {
     match path {
-        "/" => "<h1>Selamat Datang di Zrud Code Web Server</h1>",
-        "/about" => "<h1>Tentang Zrud Code</h1><p>Bahasa pemrograman sistem yang cepat dan ringan.</p>",
+        "/" => "<h1>Welcome to Zrud Code Web Server</h1>",
+        "/about" => "<h1>About Zrud Code</h1><p>A fast and lightweight systems programming language.</p>",
         "/api/status" => "{\"status\": \"ok\", \"language\": \"Zrud Code\", \"version\": \"1.0.0\"}",
         _ => "<h1>404 Not Found</h1>"
     };
@@ -17,18 +17,18 @@ async fn handle_request(path: string) -> string {
 fn main() -> void {
     const client: NativeHttpClient = NativeHttpClient;
     
-    // Contoh penggunaan HTTP client
+    // HTTP client usage example
     async fn fetch_example() -> void {
         const response: string = await client.get("https://api.example.com");
         print("Response: " + response);
     }
     
-    print("Zrud Code Web Server berjalan di port 8080");
-    print("Tekan Ctrl+C untuk berhenti");
+    print("Zrud Code Web Server running on port 8080");
+    print("Press Ctrl+C to stop");
     
-    // Event loop sederhana
+    // Simple event loop
     loop {
-        // Tunggu koneksi masuk (via syscall epoll/kqueue/IOCP)
+        // Wait for incoming connection (via syscall epoll/kqueue/IOCP)
         @syscall(SYS_EPOLL_WAIT, 0, null, 0, -1);
     }
 }
