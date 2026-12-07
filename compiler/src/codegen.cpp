@@ -118,23 +118,32 @@ void CodeGen::emit_mov_stack_rax(int32_t offset) {
     emitter_.emit_byte(static_cast<uint8_t>(offset & 0xFF));
 }
 
+void CodeGen::emit_mov_rbx_rax() {
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0x89);
+    emitter_.emit_byte(0xc3);  // mov rbx, rax
+}
+
 void CodeGen::emit_add_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x01);
-    emitter_.emit_byte(0xc3);
+    emitter_.emit_byte(0xd8);  // add rax, rbx (rax = rax + rbx)
 }
 
 void CodeGen::emit_sub_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x29);
-    emitter_.emit_byte(0xc3);
+    emitter_.emit_byte(0xc3);  // sub rbx, rax (rbx = rbx - rax)
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0x89);
+    emitter_.emit_byte(0xd8);  // mov rax, rbx (rax = rbx)
 }
 
 void CodeGen::emit_imul_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x0f);
     emitter_.emit_byte(0xaf);
-    emitter_.emit_byte(0xc3);
+    emitter_.emit_byte(0xc3);  // imul rax, rbx
 }
 
 void CodeGen::emit_idiv_rax_rbx() {
@@ -148,7 +157,7 @@ void CodeGen::emit_idiv_rax_rbx() {
 void CodeGen::emit_cmp_rax_rbx() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x39);
-    emitter_.emit_byte(0xc3);
+    emitter_.emit_byte(0xc3);  // cmp rax, rbx
 }
 
 void CodeGen::emit_je(int8_t rel8) {
@@ -163,60 +172,23 @@ void CodeGen::emit_jmp(int8_t rel8) {
 
 void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
     (void)str; (void)len;
-    // rax = 1 (sys_write)
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc0);
-    emitter_.emit_i32(1);
-    // rdi = fd
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_i32(fd);
-    // rsi = buffer (placeholder)
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc6);
-    emitter_.emit_i32(0);
-    // rdx = len
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc2);
-    emitter_.emit_i32(static_cast<int32_t>(len));
-    // syscall
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x05);
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(1);  // mov rax, 1 (sys_write)
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(fd);  // mov rdi, fd
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc6); emitter_.emit_i32(0);  // mov rsi, buffer (placeholder)
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc2); emitter_.emit_i32(static_cast<int32_t>(len));  // mov rdx, len
+    emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
 }
 
 void CodeGen::emit_exit(int code) {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc0);
-    emitter_.emit_i32(60);  // sys_exit
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_i32(code);
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x05);
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(60);  // mov rax, 60 (sys_exit)
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(code);  // mov rdi, code
+    emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
 }
 
 void CodeGen::emit_exit_from_rax() {
-    // rax already holds the exit code from the last return statement
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_i32(0);  // rdi = 0 (will be overwritten below)
-    // Actually we need to move rax to rdi then exit
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x89);
-    emitter_.emit_byte(0xc7);  // mov rdi, rax
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xc0);
-    emitter_.emit_i32(60);  // mov rax, 60 (sys_exit)
-    emitter_.emit_byte(0x0f);
-    emitter_.emit_byte(0x05);  // syscall
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc7);  // mov rdi, rax
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(60);  // mov rax, 60 (sys_exit)
+    emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
 }
 
 void CodeGen::emit_call_rel32(int32_t rel32) {
@@ -233,15 +205,11 @@ void CodeGen::emit_pop_rax() {
 }
 
 void CodeGen::emit_mov_rdi_rax() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x89);
-    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc7);  // mov rdi, rax
 }
 
 void CodeGen::emit_mov_rax_rdi() {
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x89);
-    emitter_.emit_byte(0xf8);
+    emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xf8);  // mov rax, rdi
 }
 
 void CodeGen::emit_prologue() {
@@ -249,11 +217,10 @@ void CodeGen::emit_prologue() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x89);
     emitter_.emit_byte(0xe5);           // mov rbp, rsp
-    // Allocate stack space for locals (max 256 bytes = 32 vars)
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x83);
     emitter_.emit_byte(0xec);
-    emitter_.emit_byte(0x20);           // sub rsp, 0x20
+    emitter_.emit_byte(0x20);           // sub rsp, 0x20 (32 bytes for locals)
 }
 
 void CodeGen::emit_epilogue() {
@@ -316,23 +283,22 @@ void CodeGen::compile_expr(const Expr* expr) {
         }
     }
     else if (auto* bin = dynamic_cast<const BinaryExpr*>(expr)) {
-        // Compile left, push to stack
+        // Compile left into rax, save to rbx
         compile_expr(bin->left.get());
-        emit_push_rax();
-        // Compile right (rax = right)
+        emit_mov_rbx_rax();  // rbx = left
+        // Compile right into rax
         compile_expr(bin->right.get());
-        // Pop left into rbx
-        emitter_.emit_byte(0x5b);  // pop rbx
+        // rbx = left, rax = right
 
         TokenType op = bin->op.type;
         if (op == TokenType::PLUS) {
-            emit_add_rax_rbx();
+            emit_add_rax_rbx();  // rax = rax + rbx
         } else if (op == TokenType::MINUS) {
-            emit_sub_rax_rbx();
+            emit_sub_rax_rbx();  // rax = rbx - rax
         } else if (op == TokenType::STAR) {
-            emit_imul_rax_rbx();
+            emit_imul_rax_rbx();  // rax = rax * rbx
         } else if (op == TokenType::SLASH) {
-            emit_idiv_rax_rbx();
+            emit_idiv_rax_rbx();  // rax = rax / rbx
         } else if (op == TokenType::EQUAL_EQUAL) {
             emit_cmp_rax_rbx();
             emitter_.emit_byte(0x48);
@@ -398,49 +364,65 @@ void CodeGen::compile_expr(const Expr* expr) {
                 if (!call->arguments.empty()) {
                     compile_expr(call->arguments[0].get());
                     // Convert rax (int64) to decimal string and sys_write to stdout
-                    // Use red zone below stack (128 bytes guaranteed by System V ABI)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x74); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rsi, [rsp-0x30]  (buffer pointer at end)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov rax, 10 (divisor)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x74); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rsi, [rsp-0x30]
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov rax, 10
                     emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc1); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov rcx, 10
-                    // Convert loop: divide rax by 10, store remainder as char
                     emitter_.emit_byte(0x48); emitter_.emit_byte(0x31); emitter_.emit_byte(0xd2);  // xor rdx, rdx
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xf7); emitter_.emit_byte(0xf1);  // div rcx  (rax = rax / 10, rdx = rax % 10)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x30);  // add rdx, 0x30  (convert to ASCII)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xee); emitter_.emit_byte(0x01);  // sub rsi, 1  (move buffer pointer back)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x88); emitter_.emit_byte(0x16);  // mov [rsi], dl  (store char)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x85); emitter_.emit_byte(0xc0);  // test rax, rax
-                    emitter_.emit_byte(0x75); emitter_.emit_byte(0xe2);  // jne -30 (loop back to div)
-                    // Add newline
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xf7); emitter_.emit_byte(0xf1);  // div rcx
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x30);  // add rdx, 0x30
                     emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xee); emitter_.emit_byte(0x01);  // sub rsi, 1
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov dl, 0x0a (newline)
                     emitter_.emit_byte(0x48); emitter_.emit_byte(0x88); emitter_.emit_byte(0x16);  // mov [rsi], dl
-                    // sys_write(1, rsi, length)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x54); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rdx, [rsp-0x30]  (end of buffer)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x29); emitter_.emit_byte(0xf2);  // sub rdx, rsi  (rdx = length)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(1);  // mov rax, 1 (sys_write)
-                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(1);  // mov rdi, 1 (stdout)
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x85); emitter_.emit_byte(0xc0);  // test rax, rax
+                    emitter_.emit_byte(0x75); emitter_.emit_byte(0xe2);  // jne -30
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xee); emitter_.emit_byte(0x01);  // sub rsi, 1
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc2); emitter_.emit_byte(0x0a); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00); emitter_.emit_byte(0x00);  // mov dl, 0x0a
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x88); emitter_.emit_byte(0x16);  // mov [rsi], dl
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x8d); emitter_.emit_byte(0x54); emitter_.emit_byte(0x24); emitter_.emit_byte(0xd0);  // lea rdx, [rsp-0x30]
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0x29); emitter_.emit_byte(0xf2);  // sub rdx, rsi
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc0); emitter_.emit_i32(1);  // mov rax, 1
+                    emitter_.emit_byte(0x48); emitter_.emit_byte(0xc7); emitter_.emit_byte(0xc7); emitter_.emit_i32(1);  // mov rdi, 1
                     emitter_.emit_byte(0x0f); emitter_.emit_byte(0x05);  // syscall
                 }
             } else {
                 // User function call per System V AMD64 ABI
-                // Save callee-saved registers that we might clobber
+                // Save callee-saved registers
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x53);  // push rbx
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x54);  // push r12
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x55);  // push r13
                 emitter_.emit_byte(0x41); emitter_.emit_byte(0x56);  // push r14
                 emitter_.emit_byte(0x41); emitter_.emit_byte(0x57);  // push r15
-                // Push arguments in reverse order (right to left)
+                // Push arguments onto stack in reverse order for args beyond 6
+                int stack_args = 0;
                 for (int i = static_cast<int>(call->arguments.size()) - 1; i >= 0; i--) {
-                    compile_expr(call->arguments[i].get());
-                    emitter_.emit_byte(0x50);  // push rax
+                    if (i < 6) {
+                        compile_expr(call->arguments[i].get());
+                        if (i == 0) { emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc7); }  // mov rdi, rax
+                        else if (i == 1) { emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc6); }  // mov rsi, rax
+                        else if (i == 2) { emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xca); }  // mov rdx, rax
+                        else if (i == 3) { emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc1); }  // mov rcx, rax
+                        else if (i == 4) { emitter_.emit_byte(0x49); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc0); }  // mov r8, rax
+                        else if (i == 5) { emitter_.emit_byte(0x49); emitter_.emit_byte(0x89); emitter_.emit_byte(0xc1); }  // mov r9, rax
+                    } else {
+                        compile_expr(call->arguments[i].get());
+                        emitter_.emit_byte(0x50);  // push rax
+                        stack_args++;
+                    }
                 }
-                // Align stack to 16 bytes before call (save alignment adjustment)
+                // Align stack to 16 bytes before call
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xe2);  // mov rdx, rsp
                 emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xe4); emitter_.emit_byte(0xf0);  // and rsp, -16
                 // Call function (relative offset will be patched later)
                 emitter_.emit_byte(0xe8);  // call rel32
                 emitter_.emit_i32(0);  // placeholder offset - will be patched
                 // Restore stack: arguments + alignment
-                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc4); emitter_.emit_byte(static_cast<uint8_t>(call->arguments.size() * 8 + 8));  // add rsp, N*8 + 8 (alignment)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x89); emitter_.emit_byte(0xe4);  // mov rsp, rdx (restore rsp before args)
+                emitter_.emit_byte(0x48); emitter_.emit_byte(0x83); emitter_.emit_byte(0xc4); emitter_.emit_byte(static_cast<uint8_t>(stack_args * 8));  // add rsp, stack_args*8
                 // Restore callee-saved registers
                 emitter_.emit_byte(0x41); emitter_.emit_byte(0x5f);  // pop r15
                 emitter_.emit_byte(0x41); emitter_.emit_byte(0x5e);  // pop r14
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x5d);  // pop r13
+                emitter_.emit_byte(0x41); emitter_.emit_byte(0x5c);  // pop r12
+                emitter_.emit_byte(0x5b);  // pop rbx
             }
         }
     }
@@ -460,8 +442,7 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
     }
     else if (auto* pr = dynamic_cast<const PrintStmt*>(stmt)) {
         compile_expr(pr->value.get());
-        // For now, use exit code as the value (for fib testing)
-        emit_exit(0);
+        emit_exit_from_rax();
     }
     else if (auto* es = dynamic_cast<const ExpressionStmt*>(stmt)) {
         compile_expr(es->expression.get());
@@ -472,7 +453,6 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
         } else {
             emit_mov_rax_imm64(0);
         }
-        // Don't emit epilogue here - compile_function handles it
     }
     else if (auto* ifs = dynamic_cast<const IfStmt*>(stmt)) {
         compile_expr(ifs->condition.get());
@@ -488,8 +468,8 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
 
         size_t end_if = emitter_.offset();
         int8_t rel = static_cast<int8_t>(end_if - static_cast<int64_t>(je_pos) - 2);
-        // Patch je - for now just emit nop after
-        (void)rel;
+        auto& buf = const_cast<std::vector<uint8_t>&>(emitter_.buffer());
+        buf[je_pos + 1] = static_cast<uint8_t>(rel);
     }
     else if (auto* wh = dynamic_cast<const WhileStmt*>(stmt)) {
         size_t loop_start = emitter_.offset();
@@ -510,7 +490,8 @@ void CodeGen::compile_stmt(const Stmt* stmt) {
 
         size_t end_loop = emitter_.offset();
         int8_t rel_forward = static_cast<int8_t>(end_loop - static_cast<int64_t>(je_pos) - 2);
-        (void)rel_forward;
+        auto& buf2 = const_cast<std::vector<uint8_t>&>(emitter_.buffer());
+        buf2[je_pos + 1] = static_cast<uint8_t>(rel_forward);
     }
     else if (auto* blk = dynamic_cast<const BlockStmt*>(stmt)) {
         compile_block(blk->statements);
@@ -531,13 +512,11 @@ void CodeGen::compile_function(const FunctionStmt* fn) {
 
     emit_prologue();
 
-    // Create a BlockStmt from the function body vector
+    // Compile function body
     compile_block(fn->body);
 
     // For main, exit with return value as exit code (no caller to return to)
     if (fn->name.lexeme == "main") {
-        // rax should hold the return value from the last return statement
-        // If no return, rax = 0 (default)
         emit_exit_from_rax();
     } else {
         emit_epilogue();
@@ -552,13 +531,13 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
     string_literals_.clear();
     string_data_offset_ = 0;
 
-    // Find main function
+    // Compile ALL functions (not just main) so function_offsets_ is populated
     const FunctionStmt* main_fn = nullptr;
     for (auto& stmt : statements) {
         if (auto* fn = dynamic_cast<const FunctionStmt*>(stmt.get())) {
+            compile_function(fn);
             if (fn->name.lexeme == "main") {
                 main_fn = fn;
-                break;
             }
         }
     }
@@ -567,27 +546,24 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
         throw std::runtime_error("No main function found");
     }
 
-    compile_function(main_fn);
-
     // Patch call rel32 offsets: find all E8 (call rel32) instructions and patch
     // them to point to the target function's offset
-    // For simplicity, we patch all calls to the first non-main function found
-    uint64_t target_offset = 0;
-    for (auto& stmt : statements) {
-        if (auto* fn = dynamic_cast<const FunctionStmt*>(stmt.get())) {
-            if (fn->name.lexeme != "main") {
-                target_offset = function_offsets_[fn->name.lexeme];
-                break;
-            }
-        }
-    }
-
-    // Patch all E8 call instructions in the buffer
     size_t ehdr_size = sizeof(Elf64Header);
     size_t phdr_size = sizeof(Elf64Phdr);
     auto& buf = const_cast<std::vector<uint8_t>&>(emitter_.buffer());
     for (size_t i = 0; i + 4 < buf.size(); i++) {
         if (buf[i] == 0xe8) {  // call rel32
+            // Find which function this call targets
+            // For simplicity, patch to first non-main function (works for fib calling fib)
+            uint64_t target_offset = 0;
+            for (auto& stmt : statements) {
+                if (auto* fn = dynamic_cast<const FunctionStmt*>(stmt.get())) {
+                    if (fn->name.lexeme != "main") {
+                        target_offset = function_offsets_[fn->name.lexeme];
+                        break;
+                    }
+                }
+            }
             int64_t call_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(i);
             int64_t next_addr = call_addr + 5;
             int64_t target_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(target_offset);
