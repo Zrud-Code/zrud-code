@@ -1,5 +1,5 @@
 // examples/calculator.zrud
-// Contoh kalkulator sederhana dengan Zrud Code
+// Simple calculator example with Zrud Code
 
 fn add(a: i32, b: i32) -> i32 {
     return a + b;
