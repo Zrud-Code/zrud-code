@@ -99,7 +99,12 @@ StmtPtr Parser::parse_function() {
 
     std::optional<Token> return_type;
     if (match({TokenType::ARROW})) {
-        return_type = consume(TokenType::IDENTIFIER, "Expect return type.");
+        // Accept both IDENTIFIER (user types) and type keywords (VOID, I32, I64, etc.)
+        if (check(TokenType::IDENTIFIER) || check(TokenType::VOID)) {
+            return_type = advance();
+        } else {
+            throw std::runtime_error("Expect return type.");
+        }
     }
 
     bool is_async = false;
