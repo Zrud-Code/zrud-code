@@ -1,5 +1,5 @@
 fn main() -> void {
-    const nama: string = "Zrud Code";
-    print("Halo, " + nama + "!");
-    print("Compiler native x86_64 ELF, zero dependencies.");
+    const name: string = "Zrud Code";
+    print("Hello, " + name + "!");
+    print("Native x86_64 ELF compiler, zero dependencies.");
 }
