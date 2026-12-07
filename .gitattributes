@@ -1,0 +1,25 @@
+# Zrud Code source files - linguist detection
+*.zrud linguist-language=Zrud
+*.zrud linguist-detectable=true
+*.zd linguist-language=Zrud
+*.zd linguist-detectable=true
+
+# TextMate grammar
+*.tmLanguage.json linguist-generated=true
+
+# Documentation
+*.md linguist-detectable=true
+
+# Configuration
+*.toml linguist-detectable=true
+*.yml linguist-detectable=true
+*.yaml linguist-detectable=true
+
+# C++ source
+*.cpp linguist-language=C++
+*.h linguist-language=C++
+
+# Ignore build artifacts
+build/ linguist-generated=true
+*.o linguist-generated=true
+*.obj linguist-generated=true
