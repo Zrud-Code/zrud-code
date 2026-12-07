@@ -1,6 +1,6 @@
 // std/wasm.zrud
-// WebAssembly interop untuk Zrud Code
-// Memungkinkan kode Zrud dieksekusi di browser dan WASM runtime
+// WebAssembly interop for Zrud Code
+// Enables Zrud code to run in browser and WASM runtime
 
 interface WasmModule {
     fn instantiate(bytes: *u8, len: u64) -> Result<WasmInstance, string>;
@@ -16,14 +16,14 @@ struct WasmInstance {
 
 impl WasmModule for NativeWasmModule {
     fn instantiate(bytes: *u8, len: u64) -> Result<WasmInstance, string> {
-        // WASM instantiation via syscall atau browser API
+        // WASM instantiation via syscall or browser API
         // Simplified implementation
         const instance: WasmInstance = WasmInstance{
             module_ptr: bytes,
             memory_ptr: null as *u8,
             exports: {}
         };
-        return Result.Ook(instance);
+        return Result.Ok(instance);
     }
 
     fn export_function(name: string) -> *u8 {
@@ -70,7 +70,7 @@ fn wasm_memory(instance: WasmInstance) -> *u8 {
     return instance.memory_ptr;
 }
 
-// WASM import functions (dipanggil dari WASM ke host)
+// WASM import functions (called from WASM to host)
 extern "wasm" {
     fn fd_write(fd: u32, iovs: *u8, iovs_len: u32, nwritten: *u32) -> u32;
     fn fd_read(fd: u32, iovs: *u8, iovs_len: u32, nread: *u32) -> u32;
