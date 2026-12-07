@@ -106,6 +106,7 @@ private:
     void emit_mov_rax_imm64(int64_t value);
     void emit_mov_rax_stack(int32_t offset);
     void emit_mov_stack_rax(int32_t offset);
+    void emit_mov_rbx_rax();
     void emit_add_rax_rbx();
     void emit_sub_rax_rbx();
     void emit_imul_rax_rbx();
@@ -122,7 +123,7 @@ private:
     void emit_mov_rdi_rax();
     void emit_mov_rax_rdi();
 
-    // Prologue / epilogue
+    // Prologue / epilogue (MEMBER FUNCTIONS)
     void emit_prologue();
     void emit_epilogue();
 
