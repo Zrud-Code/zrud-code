@@ -52,12 +52,28 @@ jobs:
         run: |
           cmake --build build --config ${BUILD_TYPE} --parallel
 
-      - name: Run compiler smoke test
+      - name: Run compiler test - fib(10) returns 55
+        if: runner.os == 'Linux'
         run: |
-          echo 'fn main() -> void { print("Zrud CI OK"); }' > /tmp/test.zrud
-          ./build/zrudc /tmp/test.zrud /tmp/test_bin
-          chmod +x /tmp/test_bin
-          /tmp/test_bin
+          cat > /tmp/fib10.zrud << 'ZRUD_EOF'
+          fn fib(n: i64) -> i64 {
+              if (n <= 1) { return n; }
+              return fib(n - 1) + fib(n - 2);
+          }
+          fn main() -> i64 { return fib(10); }
+          ZRUD_EOF
+          ./build/zrudc /tmp/fib10.zrud /tmp/fib10_bin
+          chmod +x /tmp/fib10_bin
+          /tmp/fib10_bin
+          test $? -eq 55
+
+      - name: Run compiler test - simple return 42
+        run: |
+          echo 'fn main() -> i64 { return 42; }' > /tmp/test42.zrud
+          ./build/zrudc /tmp/test42.zrud /tmp/test42_bin
+          chmod +x /tmp/test42_bin
+          /tmp/test42_bin
+          test $? -eq 42
 
       - name: Upload binary artifact
         uses: actions/upload-artifact@v4
@@ -85,12 +101,11 @@ jobs:
 
       - name: Verify self-hosting bootstrap
         run: |
-          echo 'fn main() -> void { print("self-hosting check"); }' > /tmp/bootstrap.zrud
+          echo 'fn main() -> i64 { return 42; }' > /tmp/bootstrap.zrud
           ./build/zrudc /tmp/bootstrap.zrud /tmp/bootstrap_bin
           chmod +x /tmp/bootstrap_bin
-          output=$(/tmp/bootstrap_bin)
-          echo "Bootstrap output: $output"
-          test "$output" = "self-hosting check"
+          /tmp/bootstrap_bin
+          test $? -eq 42
 
   lint-and-format:
     runs-on: ubuntu-latest

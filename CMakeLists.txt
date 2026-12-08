@@ -22,5 +22,12 @@ target_include_directories(zrudc PRIVATE compiler/include)
 if(MSVC)
     target_compile_options(zrudc PRIVATE /W4 /O2)
 else()
-    target_compile_options(zrudc PRIVATE -Wall -Wextra -O2)
+    target_compile_options(zrudc PRIVATE
+        -Wall -Wextra -Werror
+        -Wpedantic -Wconversion -Wsign-conversion
+        -Wshadow -Wnon-virtual-dtor -Wold-style-cast
+        -Wcast-align -Wunused -Woverloaded-virtual
+        -fno-omit-frame-pointer
+        -O2
+    )
 endif()
