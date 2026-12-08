@@ -27,8 +27,13 @@ void X86_64Emitter::emit_u64(uint64_t value) {
 }
 
 void X86_64Emitter::emit_i32(int32_t value) {
-    uint8_t* p = reinterpret_cast<uint8_t*>(&value);
-    for (int i = 0; i < 4; i++) buffer_.push_back(p[i]);
+    const auto* p = reinterpret_cast<const uint8_t*>(&value);
+    buffer_.insert(buffer_.end(), p, p + sizeof(value));
+}
+
+void X86_64Emitter::emit_i64(int64_t value) {
+    const auto* p = reinterpret_cast<const uint8_t*>(&value);
+    buffer_.insert(buffer_.end(), p, p + sizeof(value));
 }
 
 void X86_64Emitter::align_to(size_t boundary) {
@@ -222,6 +227,8 @@ void CodeGen::emit_movzx_rax_al() {
 
 void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
     // sys_write: rax=1, rdi=fd, rsi=str, rdx=len, then syscall
+    // NOTE: str and len are host pointers - this is a placeholder.
+    // Real implementation should use string literals stored in binary.
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
     emitter_.emit_byte(0xc0);
@@ -231,13 +238,13 @@ void CodeGen::emit_syscall_write(int fd, const char* str, size_t len) {
     emitter_.emit_byte(0xdf);
     emitter_.emit_i32(fd); // rdi = fd
     emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x8d);
-    emitter_.emit_byte(0x05);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc6);
     emitter_.emit_i64(reinterpret_cast<int64_t>(str)); // rsi = str
     emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x8d);
-    emitter_.emit_byte(0x15);
-    emitter_.emit_i64(reinterpret_cast<int64_t>(len)); // rdx = len
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc2);
+    emitter_.emit_i64(static_cast<int64_t>(len)); // rdx = len
     emitter_.emit_byte(0x0f);
     emitter_.emit_byte(0x05);  // syscall
 }
@@ -258,22 +265,21 @@ void CodeGen::emit_exit(int code) {
 
 void CodeGen::emit_exit_from_rax() {
     // Exit with the value in rax as exit code
-    // mov rax, 60; sys_exit with rax as code
+    // mov rdi, rax (exit code); mov rax, 60 (sys_exit); syscall
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0x89);
+    emitter_.emit_byte(0xc7);  // mov rdi, rax
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0xc7);
     emitter_.emit_byte(0xc0);
-    emitter_.emit_i32(60);  // rax = 60 (sys_exit)
-    emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0xc7);
-    emitter_.emit_byte(0xdf);
-    emitter_.emit_i32(0);     // rdi = 0 (will be overwritten by actual rax value in caller)
+    emitter_.emit_i32(60);     // rax = 60 (sys_exit)
     emitter_.emit_byte(0x0f);
     emitter_.emit_byte(0x05);  // syscall
 }
 
 void CodeGen::emit_call_rel32(int32_t rel32) {
     // E8 + 4-byte rel32 little-endian
-    emitter_.emit_byte(0xe9);
+    emitter_.emit_byte(0xe8);
     emitter_.emit_i32(rel32);
 }
 
@@ -308,11 +314,16 @@ void CodeGen::emit_prologue() {
     emitter_.emit_byte(0x48);
     emitter_.emit_byte(0x89);
     emitter_.emit_byte(0xe5);
-    // sub rsp, 32 (kelipatan 16, aman untuk System V ABI)
+    // Calculate stack frame size: align to 16 bytes
+    int32_t frame_size = -next_stack_offset_;
+    frame_size = (frame_size + 15) & ~15;  // align up to 16
+    if (frame_size < 32) frame_size = 32;  // minimum
+    
+    // sub rsp, frame_size
     emitter_.emit_byte(0x48);
-    emitter_.emit_byte(0x83);
+    emitter_.emit_byte(0x81);
     emitter_.emit_byte(0xec);
-    emitter_.emit_byte(0x20);
+    emitter_.emit_i32(frame_size);
 }
 
 void CodeGen::emit_epilogue() {
@@ -348,10 +359,40 @@ void CodeGen::init_heap() {
     if (heap_initialized_) return;
     // sys_mmap: rax=9, rdi=0 (NULL), rsi=4096 (1 page), rdx=PROT_READ|PROT_WRITE=3,
     // r10=MAP_PRIVATE|MAP_ANONYMOUS=0x22, r8=-1, r9=0
-    // This is inline assembly or we use a simple approach:
-    // For now, we'll use a simple bump allocator that tracks heap_ptr
+    // Emit mmap syscall to allocate heap
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc0);
+    emitter_.emit_i32(9);  // rax = 9 (sys_mmap)
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xdf);
+    emitter_.emit_i32(0);  // rdi = 0 (NULL, let kernel choose)
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc6);
+    emitter_.emit_i32(4096);  // rsi = 4096 (1 page)
+    emitter_.emit_byte(0x48);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc2);
+    emitter_.emit_i32(3);  // rdx = PROT_READ|PROT_WRITE = 3
+    emitter_.emit_byte(0x49);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc2);
+    emitter_.emit_i32(0x22);  // r10 = MAP_PRIVATE|MAP_ANONYMOUS = 0x22
+    emitter_.emit_byte(0x49);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc0);
+    emitter_.emit_i32(-1);  // r8 = -1 (no fd)
+    emitter_.emit_byte(0x49);
+    emitter_.emit_byte(0xc7);
+    emitter_.emit_byte(0xc1);
+    emitter_.emit_i32(0);  // r9 = 0 (offset)
+    emitter_.emit_byte(0x0f);
+    emitter_.emit_byte(0x05);  // syscall
+    // Result in rax - we'd need to save it, but for now use simple bump
     heap_.heap_base = 0;
-    heap_.heap_ptr = 4096;  // Start after page boundary
+    heap_.heap_ptr = 4096;
     heap_.heap_size = 4096;
     heap_initialized_ = true;
 }
@@ -512,8 +553,8 @@ void CodeGen::compile_expr(const Expr* expr) {
         emitter_.emit_i32(0);  // placeholder offset - will be patched
         size_t call_pos = emitter_.offset() - 4;
         
-        // Record for backpatching
-        jump_fixups_.push_back({call_pos, "", false});
+        // Record for backpatching with target function name
+        jump_fixups_.push_back({call_pos, call->callee.lexeme, false});
         
         // Restore stack: arguments only
         emitter_.emit_byte(0x48);
@@ -661,11 +702,21 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
     size_t phdr_size = sizeof(Elf64Phdr);
     auto& buf = const_cast<std::vector<uint8_t>&>(emitter_.buffer());
     
-    // Patch all E8 call instructions
-    for (size_t i = 0; i + 4 < buf.size(); i++) {
-        if (buf[i] == 0xe8) {  // call rel32
-            // Find target function offset (first non-main function)
-            uint64_t target_offset = 0;
+    // Patch all E8 call instructions - each call needs to know its target
+    // We'll use the jump_fixups_ recorded during compilation
+    for (const auto& fixup : jump_fixups_) {
+        size_t i = fixup.patch_pos;
+        if (i + 4 >= buf.size()) continue;
+        if (buf[i] != 0xe8) continue;  // call rel32
+        
+        uint64_t target_offset = 0;
+        if (!fixup.target_fn.empty()) {
+            auto it = function_offsets_.find(fixup.target_fn);
+            if (it != function_offsets_.end()) {
+                target_offset = it->second;
+            }
+        } else {
+            // Fallback: first non-main function
             for (auto& stmt : statements) {
                 if (auto* fn = dynamic_cast<const FunctionStmt*>(stmt.get())) {
                     if (fn->name.lexeme != "main") {
@@ -674,16 +725,16 @@ void CodeGen::generate(const std::vector<StmtPtr>& statements, const std::string
                     }
                 }
             }
-            
-            int64_t call_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(i);
-            int64_t next_addr = call_addr + 5;
-            int64_t target_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(target_offset);
-            int32_t rel = static_cast<int32_t>(target_addr - next_addr);
-            
-            uint8_t* p = reinterpret_cast<uint8_t*>(&rel);
-            for (int j = 0; j < 4; j++) {
-                buf[i + 1 + j] = p[j];
-            }
+        }
+        
+        int64_t call_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(i);
+        int64_t next_addr = call_addr + 5;
+        int64_t target_addr = 0x400000 + static_cast<int64_t>(ehdr_size + phdr_size) + static_cast<int64_t>(target_offset);
+        int32_t rel = static_cast<int32_t>(target_addr - next_addr);
+        
+        uint8_t* p = reinterpret_cast<uint8_t*>(&rel);
+        for (int j = 0; j < 4; j++) {
+            buf[i + 1 + j] = p[j];
         }
     }
     
