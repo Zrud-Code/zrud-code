@@ -17,6 +17,7 @@ public:
     void emit_u32(uint32_t value);
     void emit_u64(uint64_t value);
     void emit_i32(int32_t value);
+    void emit_i64(int64_t value);
     void align_to(size_t boundary);
 
     const std::vector<uint8_t>& buffer() const { return buffer_; }
