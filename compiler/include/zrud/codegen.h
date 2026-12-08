@@ -77,6 +77,13 @@ struct VarInfo {
     bool is_mutable;
 };
 
+// ---------- Bump heap allocator state ----------
+struct HeapInfo {
+    uint64_t heap_base;   // mmap result
+    uint64_t heap_ptr;    // current bump pointer
+    uint64_t heap_size;   // total mapped size
+};
+
 // ---------- Code Generator ----------
 class CodeGen {
 public:
@@ -98,6 +105,18 @@ private:
     std::unordered_map<std::string, VarInfo> var_env_;
     int32_t next_stack_offset_ = -8;
 
+    // Heap allocator
+    HeapInfo heap_;
+    bool heap_initialized_ = false;
+
+    // Jump fixup list (for rel32 backpatching)
+    struct JumpFixup {
+        size_t patch_pos;       // position of the 4-byte rel32 field
+        std::string target_fn;  // target function name (empty for forward labels)
+        bool is_forward;        // true if target is after patch
+    };
+    std::vector<JumpFixup> jump_fixups_;
+
     // Register allocation
     size_t alloc_reg();
     void free_reg(size_t reg);
@@ -112,8 +131,15 @@ private:
     void emit_imul_rax_rbx();
     void emit_idiv_rax_rbx();
     void emit_cmp_rax_rbx();
-    void emit_je(int8_t rel8);
-    void emit_jmp(int8_t rel8);
+    void emit_je_rel32(int32_t rel32);   // 0F 84 + 4-byte
+    void emit_jne_rel32(int32_t rel32);  // 0F 85 + 4-byte
+    void emit_jmp_rel32(int32_t rel32);  // E9 + 4-byte
+    void emit_sete_al();
+    void emit_setne_al();
+    void emit_setl_al();
+    void emit_setg_al();
+    void emit_movzx_rax_al();
+
     void emit_syscall_write(int fd, const char* str, size_t len);
     void emit_exit(int code);
     void emit_exit_from_rax();
@@ -130,6 +156,13 @@ private:
     // String / variable helpers
     size_t add_string_literal(const std::string& str);
     int32_t alloc_stack_var(const std::string& name);
+
+    // Heap allocator
+    void init_heap();
+    void* bump_alloc(uint64_t size);
+
+    // Print integer to stdout via sys_write
+    void emit_print_integer();
 
     // Compilation
     void compile_expr(const Expr* expr);
